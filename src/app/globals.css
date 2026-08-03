@@ -1,0 +1,86 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-canvas text-ink font-ui antialiased;
+    overflow: hidden;
+  }
+
+  /* גופן העמודים המופקים, נטען מקומית כדי שהתצוגה תשקף את קובץ ה-PDF */
+  @font-face {
+    font-family: 'David Libre';
+    src: url('/fonts/DavidLibre-Regular.ttf') format('truetype');
+    font-weight: 400;
+    font-display: swap;
+  }
+  @font-face {
+    font-family: 'David Libre';
+    src: url('/fonts/DavidLibre-Bold.ttf') format('truetype');
+    font-weight: 700;
+    font-display: swap;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-ink-faint/50;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex h-9 select-none items-center justify-center gap-1.5 whitespace-nowrap
+           rounded-[5px] px-4 text-[13px] font-semibold transition-colors
+           disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-brand text-white hover:bg-brand-hover disabled:bg-[#C9CFDA] disabled:text-white;
+  }
+  .btn-outline {
+    @apply btn border border-[#2B3A55] bg-white text-ink hover:bg-slate-50;
+  }
+  .btn-ghost {
+    @apply btn bg-transparent text-ink-muted hover:bg-black/5;
+  }
+  .btn-quiet {
+    @apply btn cursor-not-allowed bg-[#DDE2EA] text-[#9AA3B2];
+  }
+
+  .panel {
+    @apply rounded-md border border-line bg-white shadow-panel;
+  }
+
+  .field-label {
+    @apply mb-1 block text-[12px] font-semibold text-ink-muted;
+  }
+  .field {
+    @apply h-9 w-full rounded-[5px] border border-line bg-white px-2.5 text-[13px]
+           outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/20;
+  }
+  textarea.field {
+    @apply h-auto py-2 leading-relaxed;
+  }
+
+  /* סימון יעד הגרירה בשורות טבלה */
+  .row-dragging {
+    @apply opacity-40;
+  }
+  .row-drop-before {
+    box-shadow: inset 0 2px 0 0 #2b5ce6;
+  }
+  .row-drop-after {
+    box-shadow: inset 0 -2px 0 0 #2b5ce6;
+  }
+}

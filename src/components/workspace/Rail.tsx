@@ -1,0 +1,76 @@
+'use client';
+import { Folder, Language, Numbering, Plus, Question, Quill, Save } from '../icons';
+
+/** סרגל הפעולות הקבוע בצד ימין של החלון */
+
+interface RailProps {
+  onNew: () => void;
+  onOpen: () => void;
+  onSave: () => void;
+  onNumbering: () => void;
+  onTypography: () => void;
+  onHelp: () => void;
+  saving?: boolean;
+}
+
+function RailButton({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={label}
+      aria-label={label}
+      className="flex h-10 w-10 items-center justify-center rounded-md text-white/95
+                 transition-colors hover:bg-white/20 active:bg-white/30"
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Rail({
+  onNew,
+  onOpen,
+  onSave,
+  onNumbering,
+  onTypography,
+  onHelp,
+  saving,
+}: RailProps) {
+  return (
+    <nav className="flex w-[58px] shrink-0 flex-col items-center gap-1.5 bg-brand py-3">
+      <RailButton label="הליך חדש" onClick={onNew}>
+        <Plus size={22} />
+      </RailButton>
+      <RailButton label="פתיחת הליך קיים" onClick={onOpen}>
+        <Folder size={20} />
+      </RailButton>
+      <RailButton label="שמירת טיוטה (השינויים נשמרים אוטומטית)" onClick={onSave}>
+        <Save size={19} className={saving ? 'animate-pulse' : ''} />
+      </RailButton>
+
+      <span className="my-1.5 h-px w-6 bg-white/45" />
+
+      <RailButton label="מספור עמודים" onClick={onNumbering}>
+        <Numbering size={22} />
+      </RailButton>
+      <RailButton label="גופנים ושפה" onClick={onTypography}>
+        <Language size={22} />
+      </RailButton>
+
+      <div className="flex-1" />
+
+      <RailButton label="עזרה" onClick={onHelp}>
+        <Question size={22} />
+      </RailButton>
+      <Quill size={26} className="mt-1 text-white/90" />
+    </nav>
+  );
+}

@@ -1,0 +1,863 @@
+const fs = require('fs');
+const path = require('path');
+
+// מבנה הפרויקט
+const projectStructure = {
+  'package.json': `{
+  "name": "legal-document-system",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.5.0",
+    "@supabase/supabase-js": "^2.45.0",
+    "@types/node": "^20.11.0",
+    "@types/react": "^18.2.48",
+    "@types/react-dom": "^18.2.18",
+    "autoprefixer": "^10.4.17",
+    "dnd-core": "^16.0.1",
+    "next": "14.1.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.2.67",
+    "postcss": "^8.4.35",
+    "react": "^18.2.0",
+    "react-dnd": "^16.0.1",
+    "react-dnd-html5-backend": "^16.0.1",
+    "react-dom": "^18.2.0",
+    "react-pdf": "^7.7.1",
+    "tailwindcss": "^3.4.1",
+    "typescript": "^5.3.3"
+  },
+  "devDependencies": {
+    "@types/react-pdf": "^6.2.0",
+    "eslint": "^8.56.0",
+    "eslint-config-next": "14.1.0"
+  }
+}`,
+
+  'tsconfig.json': `{
+  "compilerOptions": {
+    "target": "es5",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "allowJs": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "preserve",
+    "incremental": true,
+    "plugins": [{ "name": "next" }],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
+  "exclude": ["node_modules"]
+}`,
+
+  'next.config.js': `/** @type {import('next').NextConfig} */
+const nextConfig = {
+  experimental: {
+    serverComponentsExternalPackages: ['pdf-lib', 'pdfjs-dist'],
+  },
+  webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      'pdfjs-dist': 'pdfjs-dist/legacy/build/pdf.worker.entry.js',
+    };
+    return config;
+  },
+};
+module.exports = nextConfig;`,
+
+  'tailwind.config.js': `/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: [
+    './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/components/**/*.{js,ts,jsx,tsx,mdx}',
+    './src/app/**/*.{js,ts,jsx,tsx,mdx}',
+  ],
+  theme: {
+    extend: {
+      fontFamily: {
+        david: ['"David"', '"David Libre"', 'serif'],
+      },
+    },
+  },
+  plugins: [],
+};`,
+
+  'postcss.config.js': `module.exports = {
+  plugins: {
+    tailwindcss: {},
+    autoprefixer: {},
+  },
+};`,
+
+  '.env.local': `NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key`,
+
+  'src/app/layout.tsx': `import type { Metadata } from 'next';
+import './globals.css';
+
+export const metadata: Metadata = {
+  title: 'מערכת ניהול כתבי טענות',
+  description: 'מערכת להפקת כתבי טענות ונספחים משפטיים',
+};
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="he" dir="rtl">
+      <head>
+        <link href="https://fonts.googleapis.com/css2?family=David+Libre:wght@400;700&display=swap" rel="stylesheet" />
+      </head>
+      <body className="font-david antialiased bg-gray-50">{children}</body>
+    </html>
+  );
+}`,
+
+  'src/app/globals.css': `@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * { direction: rtl; }
+  body { font-family: 'David', 'David Libre', serif; }
+}
+
+@layer components {
+  .btn-primary { @apply px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors; }
+  .btn-secondary { @apply px-4 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition-colors; }
+  .btn-danger { @apply px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors; }
+  .input-primary { @apply w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500; }
+  .card { @apply bg-white rounded-lg shadow-md p-6; }
+}
+
+.react-pdf__Document { display: flex; flex-direction: column; align-items: center; }
+.react-pdf__Page { margin: 1rem 0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }`,
+
+  'src/app/page.tsx': `'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+
+export default function HomePage() {
+  const [packages, setPackages] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetch('/api/packages')
+      .then(res => res.json())
+      .then(data => { setPackages(data); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  async function createNewPackage() {
+    try {
+      const res = await fetch('/api/packages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'חבילה חדשה' }),
+      });
+      const data = await res.json();
+      window.location.href = \`/packages/\${data.id}\`;
+    } catch (error) {
+      alert('שגיאה ביצירת חבילה חדשה');
+    }
+  }
+
+  if (loading) return <div className="flex justify-center items-center min-h-screen text-xl">טוען...</div>;
+
+  return (
+    <div className="min-h-screen bg-gray-50 p-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold">מערכת ניהול כתבי טענות</h1>
+          <button onClick={createNewPackage} className="btn-primary">+ חבילה חדשה</button>
+        </div>
+        {packages.length === 0 ? (
+          <div className="card text-center py-12">
+            <p className="text-gray-500 text-lg mb-4">אין חבילות קיימות</p>
+            <button onClick={createNewPackage} className="btn-primary">צור חבילה ראשונה</button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {packages.map((pkg: any) => (
+              <Link href={\`/packages/\${pkg.id}\`} key={pkg.id}>
+                <div className="card hover:shadow-lg transition-shadow cursor-pointer">
+                  <h3 className="text-xl font-semibold mb-2">{pkg.title}</h3>
+                  <div className="text-sm text-gray-600">
+                    <p>סטטוס: {pkg.status === 'draft' ? 'טיוטה' : pkg.status}</p>
+                    <p>נוצר: {new Date(pkg.created_at).toLocaleDateString('he-IL')}</p>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}`,
+
+  'src/app/packages/[id]/page.tsx': `'use client';
+import { useState, useEffect } from 'react';
+import { useParams } from 'next/navigation';
+import { PackageEditor } from '@/components/PackageEditor/PackageEditor';
+
+export default function PackagePage() {
+  const params = useParams();
+  const packageId = params.id as string;
+  const [packageData, setPackageData] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (packageId) {
+      fetch(\`/api/packages/\${packageId}\`)
+        .then(res => res.json())
+        .then(data => { setPackageData(data); setLoading(false); })
+        .catch(() => setLoading(false));
+    }
+  }, [packageId]);
+
+  if (loading) return <div className="flex justify-center items-center min-h-screen text-xl">טוען...</div>;
+  if (!packageData) return <div className="flex justify-center items-center min-h-screen text-xl text-red-600">חבילה לא נמצאה</div>;
+
+  return <PackageEditor packageId={packageId} initialData={packageData} />;
+}`,
+
+  'src/components/PackageEditor/PackageEditor.tsx': `'use client';
+import { useState } from 'react';
+import { DndProvider } from 'react-dnd';
+import { HTML5Backend } from 'react-dnd-html5-backend';
+import { SidePanel } from './SidePanel';
+import { MainDocuments } from './MainDocuments';
+import { AnnexList } from './AnnexList';
+import { SettingsPanel } from './SettingsPanel';
+import { ActionFooter } from './ActionFooter';
+import { PDFPreview } from '../PDFPreview/PDFPreview';
+
+export function PackageEditor({ packageId, initialData }: { packageId: string; initialData: any }) {
+  const [activeTab, setActiveTab] = useState<'main' | 'annexes' | 'settings'>('main');
+  const [packageData, setPackageData] = useState(initialData);
+
+  const updatePackage = async (updates: any) => {
+    try {
+      const res = await fetch(\`/api/packages/\${packageId}\`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updates),
+      });
+      const data = await res.json();
+      setPackageData(data);
+    } catch (error) {
+      console.error('Error updating package:', error);
+    }
+  };
+
+  return (
+    <DndProvider backend={HTML5Backend}>
+      <div className="flex h-screen bg-gray-50">
+        <SidePanel packageData={packageData} onUpdate={updatePackage} activeTab={activeTab} onTabChange={setActiveTab} />
+        <div className="flex-1 flex flex-col min-w-0">
+          <div className="flex-1 overflow-auto p-6">
+            {activeTab === 'main' && <MainDocuments packageId={packageId} />}
+            {activeTab === 'annexes' && <AnnexList packageId={packageId} />}
+            {activeTab === 'settings' && <SettingsPanel packageData={packageData} onUpdate={updatePackage} />}
+          </div>
+          <ActionFooter packageId={packageId} />
+        </div>
+        <PDFPreview packageId={packageId} />
+      </div>
+    </DndProvider>
+  );
+}`,
+
+  'src/components/PackageEditor/SidePanel.tsx': `'use client';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+
+export function SidePanel({ packageData, onUpdate, activeTab, onTabChange }: any) {
+  return (
+    <div className="w-80 bg-white border-l border-gray-200 p-4 overflow-y-auto">
+      <h2 className="text-xl font-bold mb-6">פרטי ההליך</h2>
+      <div className="space-y-4">
+        <Input label="שם ההליך" value={packageData.title} onChange={(e: any) => onUpdate({ title: e.target.value })} />
+        <Input label="מספר תיק" value={packageData.case_number || ''} onChange={(e: any) => onUpdate({ case_number: e.target.value })} />
+        <Input label="בית המשפט" value={packageData.court_name || ''} onChange={(e: any) => onUpdate({ court_name: e.target.value })} />
+        <div className="pt-4 border-t">
+          <h3 className="font-semibold mb-2">תפריט</h3>
+          <div className="space-y-2">
+            <Button variant={activeTab === 'main' ? 'primary' : 'secondary'} className="w-full" onClick={() => onTabChange('main')}>מסמכים ראשיים</Button>
+            <Button variant={activeTab === 'annexes' ? 'primary' : 'secondary'} className="w-full" onClick={() => onTabChange('annexes')}>ניהול נספחים</Button>
+            <Button variant={activeTab === 'settings' ? 'primary' : 'secondary'} className="w-full" onClick={() => onTabChange('settings')}>הגדרות</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}`,
+
+  'src/components/PackageEditor/MainDocuments.tsx': `'use client';
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+
+export function MainDocuments({ packageId }: { packageId: string }) {
+  const [documents, setDocuments] = useState([]);
+  const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    fetchDocuments();
+  }, [packageId]);
+
+  async function fetchDocuments() {
+    try {
+      const res = await fetch(\`/api/packages/\${packageId}/documents\`);
+      const data = await res.json();
+      setDocuments(data || []);
+    } catch (error) {
+      console.error('Error fetching documents:', error);
+    }
+  }
+
+  async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('role', 'pleading');
+        await fetch(\`/api/packages/\${packageId}/upload\`, { method: 'POST', body: formData });
+      }
+      await fetchDocuments();
+    } catch (error) {
+      console.error('Error uploading file:', error);
+      alert('שגיאה בהעלאת הקובץ');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function removeDocument(id: string) {
+    await fetch(\`/api/packages/\${packageId}/documents/\${id}\`, { method: 'DELETE' });
+    await fetchDocuments();
+  }
+
+  return (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold">מסמכים ראשיים</h2>
+      <div className="flex justify-between items-center">
+        <span className="text-sm text-gray-500">{documents.length} מסמכים</span>
+        <label className="btn-primary cursor-pointer">
+          {uploading ? 'מעלה...' : '+ העלאת קובץ'}
+          <input type="file" className="hidden" accept=".pdf,.doc,.docx" multiple onChange={handleFileUpload} disabled={uploading} />
+        </label>
+      </div>
+      <div className="space-y-4">
+        {documents.map((doc: any) => (
+          <Card key={doc.id} className="flex justify-between items-center p-4">
+            <div><p className="font-semibold">{doc.file_name}</p><p className="text-sm text-gray-500">{doc.page_count} עמודים</p></div>
+            <Button variant="danger" size="sm" onClick={() => removeDocument(doc.id)}>מחק</Button>
+          </Card>
+        ))}
+      </div>
+      {documents.length === 0 && (
+        <div className="text-center py-12 text-gray-500"><p>אין מסמכים ראשיים</p><p className="text-sm">העלה את כתב הטענות, תצהיר ומסמכים נוספים</p></div>
+      )}
+    </div>
+  );
+}`,
+
+  'src/components/PackageEditor/AnnexList.tsx': `'use client';
+import { useState, useEffect } from 'react';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { AnnexEditor } from './AnnexEditor';
+
+export function AnnexList({ packageId }: { packageId: string }) {
+  const [annexes, setAnnexes] = useState([]);
+  const [editingAnnex, setEditingAnnex] = useState(null);
+  const [showEditor, setShowEditor] = useState(false);
+
+  useEffect(() => { fetchAnnexes(); }, [packageId]);
+
+  async function fetchAnnexes() {
+    try {
+      const res = await fetch(\`/api/packages/\${packageId}/annexes\`);
+      const data = await res.json();
+      setAnnexes(data || []);
+    } catch (error) { console.error('Error fetching annexes:', error); }
+  }
+
+  async function createAnnex() {
+    try {
+      const res = await fetch(\`/api/packages/\${packageId}/annexes\`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: 'נספח חדש', annex_number: annexes.length + 1 }),
+      });
+      const data = await res.json();
+      setEditingAnnex(data);
+      setShowEditor(true);
+      await fetchAnnexes();
+    } catch (error) { alert('שגיאה ביצירת נספח'); }
+  }
+
+  async function deleteAnnex(id: string) {
+    if (!confirm('האם אתה בטוח?')) return;
+    await fetch(\`/api/packages/\${packageId}/annexes/\${id}\`, { method: 'DELETE' });
+    await fetchAnnexes();
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h2 className="text-2xl font-bold">נספחים</h2>
+        <Button onClick={createAnnex}>+ הוסף נספח</Button>
+      </div>
+      <div className="space-y-4">
+        {annexes.map((annex: any) => (
+          <Card key={annex.id} className="p-4">
+            <div className="flex justify-between items-start">
+              <div><h3 className="font-semibold">נספח {annex.annex_label} - {annex.title}</h3></div>
+              <div className="flex gap-2">
+                <Button variant="secondary" size="sm" onClick={() => { setEditingAnnex(annex); setShowEditor(true); }}>ערוך</Button>
+                <Button variant="danger" size="sm" onClick={() => deleteAnnex(annex.id)}>מחק</Button>
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {annexes.length === 0 && <div className="text-center py-12 text-gray-500"><p>אין נספחים</p></div>}
+      {showEditor && editingAnnex && (
+        <AnnexEditor annex={editingAnnex} packageId={packageId} onClose={() => { setShowEditor(false); setEditingAnnex(null); }} onSave={() => { setShowEditor(false); setEditingAnnex(null); fetchAnnexes(); }} />
+      )}
+    </div>
+  );
+}`,
+
+  'src/components/PackageEditor/AnnexEditor.tsx': `'use client';
+import { useState } from 'react';
+import { Input } from '@/components/ui/Input';
+import { Button } from '@/components/ui/Button';
+
+export function AnnexEditor({ annex, packageId, onClose, onSave }: any) {
+  const [formData, setFormData] = useState(annex);
+  const [uploading, setUploading] = useState(false);
+  const [files, setFiles] = useState([]);
+
+  async function handleFileUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const fileList = event.target.files;
+    if (!fileList || fileList.length === 0) return;
+    setUploading(true);
+    try {
+      for (const file of Array.from(fileList)) {
+        const formData = new FormData();
+        formData.append('file', file);
+        await fetch(\`/api/packages/\${packageId}/annexes/\${annex.id}/files\`, { method: 'POST', body: formData });
+      }
+      const res = await fetch(\`/api/packages/\${packageId}/annexes/\${annex.id}/files\`);
+      const data = await res.json();
+      setFiles(data || []);
+    } catch (error) { alert('שגיאה בהעלאת הקובץ'); } finally { setUploading(false); }
+  }
+
+  async function saveAnnex() {
+    try {
+      await fetch(\`/api/packages/\${packageId}/annexes/\${annex.id}\`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      onSave();
+    } catch (error) { alert('שגיאה בשמירת הנספח'); }
+  }
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div className="bg-white rounded-lg p-6 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <h2 className="text-2xl font-bold mb-6">עריכת נספח</h2>
+        <div className="space-y-4">
+          <Input label="שם הנספח" value={formData.title} onChange={(e: any) => setFormData({ ...formData, title: e.target.value })} />
+          <Input label="תיאור" value={formData.description || ''} onChange={(e: any) => setFormData({ ...formData, description: e.target.value })} />
+          <div className="grid grid-cols-2 gap-4">
+            <div><label className="block text-sm font-medium text-gray-700 mb-1">סוג המספר</label>
+              <select className="input-primary" value={formData.annex_label || '1'} onChange={(e) => setFormData({ ...formData, annex_label: e.target.value })}>
+                <option value="1">1, 2, 3...</option><option value="א">א, ב, ג...</option><option value="A">A, B, C...</option>
+              </select>
+            </div>
+            <div><label className="block text-sm font-medium text-gray-700 mb-1">מיקום התווית</label>
+              <select className="input-primary" value={formData.stamp_position || 'left-top'} onChange={(e) => setFormData({ ...formData, stamp_position: e.target.value })}>
+                <option value="left-top">שמאל עליון</option><option value="right-top">ימין עליון</option>
+                <option value="left-bottom">שמאל תחתון</option><option value="right-bottom">ימין תחתון</option>
+              </select>
+            </div>
+          </div>
+          <div className="pt-4 border-t">
+            <h3 className="font-semibold mb-2">קבצים</h3>
+            <label className="btn-primary cursor-pointer block text-center">
+              {uploading ? 'מעלה...' : '+ העלאת קובץ'}
+              <input type="file" className="hidden" accept=".pdf" multiple onChange={handleFileUpload} disabled={uploading} />
+            </label>
+          </div>
+          <div className="flex justify-end gap-4 pt-4 border-t">
+            <Button variant="secondary" onClick={onClose}>ביטול</Button>
+            <Button onClick={saveAnnex}>שמור</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}`,
+
+  'src/components/PackageEditor/SettingsPanel.tsx': `'use client';
+import { Input } from '@/components/ui/Input';
+
+export function SettingsPanel({ packageData, onUpdate }: any) {
+  return (
+    <div className="space-y-6">
+      <h2 className="text-2xl font-bold">הגדרות</h2>
+      <div className="card space-y-4">
+        <h3 className="font-semibold">מספור עמודים</h3>
+        <Input label="התחל מספור מ" type="number" value={packageData.numbering_start} onChange={(e: any) => onUpdate({ numbering_start: parseInt(e.target.value) || 1 })} />
+      </div>
+      <div className="card space-y-4">
+        <h3 className="font-semibold">גופנים</h3>
+        <select className="input-primary" value={packageData.font_family || 'David'} onChange={(e: any) => onUpdate({ font_family: e.target.value })}>
+          <option value="David">David</option><option value="David Libre">David Libre</option><option value="Arial">Arial</option>
+        </select>
+      </div>
+    </div>
+  );
+}`,
+
+  'src/components/PackageEditor/ActionFooter.tsx': `'use client';
+import { useState } from 'react';
+import { Button } from '@/components/ui/Button';
+
+export function ActionFooter({ packageId }: { packageId: string }) {
+  const [generating, setGenerating] = useState(false);
+
+  async function generatePDF() {
+    if (!confirm('האם אתה בטוח?')) return;
+    setGenerating(true);
+    try {
+      const res = await fetch(\`/api/packages/\${packageId}/generate\`, { method: 'POST' });
+      const result = await res.json();
+      if (result.outputUrl) window.open(result.outputUrl, '_blank');
+    } catch (error) { alert('שגיאה בהפקת המסמך'); } finally { setGenerating(false); }
+  }
+
+  return (
+    <div className="bg-white border-t border-gray-200 p-4 flex justify-end gap-4">
+      <Button variant="secondary">שמור טיוטה</Button>
+      <Button variant="secondary">חשב עמודים</Button>
+      <Button variant="secondary">תצוגה מקדימה</Button>
+      <Button onClick={generatePDF} loading={generating}>הפיק PDF סופי</Button>
+    </div>
+  );
+}`,
+
+  'src/components/PDFPreview/PDFPreview.tsx': `'use client';
+import { useState, useEffect } from 'react';
+import { Document, Page, pdfjs } from 'react-pdf';
+import { Button } from '@/components/ui/Button';
+
+pdfjs.GlobalWorkerOptions.workerSrc = \`//cdnjs.cloudflare.com/ajax/libs/pdf.js/\${pdfjs.version}/pdf.worker.min.js\`;
+
+export function PDFPreview({ packageId }: { packageId: string }) {
+  const [numPages, setNumPages] = useState(0);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch(\`/api/packages/\${packageId}/preview\`)
+      .then(res => res.blob())
+      .then(blob => setPreviewUrl(URL.createObjectURL(blob)))
+      .catch(() => {});
+  }, [packageId]);
+
+  if (!previewUrl) return <div className="w-96 bg-gray-50 border-r border-gray-200 p-4"><div className="flex items-center justify-center h-full text-gray-500">טוען...</div></div>;
+
+  return (
+    <div className="w-96 bg-gray-50 border-r border-gray-200 flex flex-col">
+      <div className="p-4 border-b bg-white"><h3 className="font-semibold text-center">תצוגה מקדימה</h3></div>
+      <div className="flex-1 overflow-auto p-4">
+        <Document file={previewUrl} onLoadSuccess={({ numPages }) => { setNumPages(numPages); setPageNumber(1); }}>
+          <Page pageNumber={pageNumber} renderTextLayer={false} renderAnnotationLayer={false} className="shadow-lg" />
+        </Document>
+      </div>
+      {numPages > 0 && (
+        <div className="p-4 border-t bg-white flex justify-between items-center">
+          <Button variant="secondary" size="sm" onClick={() => setPageNumber(Math.max(1, pageNumber - 1))} disabled={pageNumber <= 1}>←</Button>
+          <span className="text-sm">עמוד {pageNumber} / {numPages}</span>
+          <Button variant="secondary" size="sm" onClick={() => setPageNumber(Math.min(numPages, pageNumber + 1))} disabled={pageNumber >= numPages}>→</Button>
+        </div>
+      )}
+    </div>
+  );
+}`,
+
+  'src/components/ui/Input.tsx': `'use client';
+import { forwardRef } from 'react';
+
+export const Input = forwardRef(({ label, error, className = '', ...props }: any, ref: any) => {
+  return (
+    <div className="space-y-1">
+      {label && <label className="block text-sm font-medium text-gray-700">{label}</label>}
+      <input ref={ref} className={\`input-primary \${error ? 'border-red-500' : ''} \${className}\`} {...props} />
+      {error && <p className="text-sm text-red-600">{error}</p>}
+    </div>
+  );
+});
+Input.displayName = 'Input';`,
+
+  'src/components/ui/Button.tsx': `'use client';
+import { forwardRef } from 'react';
+
+export const Button = forwardRef(({ variant = 'primary', loading = false, children, className = '', ...props }: any, ref: any) => {
+  const variants = { primary: 'btn-primary', secondary: 'btn-secondary', danger: 'btn-danger' };
+  return (
+    <button ref={ref} className={\`\${variants[variant]} \${loading ? 'opacity-50 cursor-not-allowed' : ''} \${className}\`} disabled={loading} {...props}>
+      {loading ? 'טוען...' : children}
+    </button>
+  );
+});
+Button.displayName = 'Button';`,
+
+  'src/components/ui/Card.tsx': `export function Card({ children, className = '' }: any) {
+  return <div className={\`bg-white rounded-lg shadow-md \${className}\`}>{children}</div>;
+}`,
+
+  'src/app/api/packages/route.ts': `import { NextResponse } from 'next/server';
+
+// Mock data for development
+let packages = [
+  { id: '1', title: 'תיק משפטי לדוגמה', status: 'draft', created_at: new Date().toISOString(), case_number: '12345-06-23', court_name: 'בית המשפט המחוזי' },
+];
+
+export async function GET() {
+  return NextResponse.json(packages);
+}
+
+export async function POST(req: Request) {
+  const body = await req.json();
+  const newPackage = { 
+    id: String(Date.now()), 
+    ...body, 
+    status: 'draft', 
+    created_at: new Date().toISOString(),
+    numbering_start: 1,
+    font_family: 'David'
+  };
+  packages.unshift(newPackage);
+  return NextResponse.json(newPackage, { status: 201 });
+}`,
+
+  'src/app/api/packages/[id]/route.ts': `import { NextResponse } from 'next/server';
+
+let packages = [
+  { id: '1', title: 'תיק משפטי לדוגמה', status: 'draft', created_at: new Date().toISOString(), case_number: '12345-06-23', court_name: 'בית המשפט המחוזי', numbering_start: 1, font_family: 'David' },
+];
+
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  const pkg = packages.find(p => p.id === params.id);
+  return pkg ? NextResponse.json(pkg) : NextResponse.json({ error: 'Not found' }, { status: 404 });
+}
+
+export async function PUT(req: Request, { params }: { params: { id: string } }) {
+  const body = await req.json();
+  const index = packages.findIndex(p => p.id === params.id);
+  if (index === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  packages[index] = { ...packages[index], ...body };
+  return NextResponse.json(packages[index]);
+}
+
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  packages = packages.filter(p => p.id !== params.id);
+  return NextResponse.json({ success: true });
+}`,
+
+  'src/app/api/packages/[id]/upload/route.ts': `import { NextResponse } from 'next/server';
+
+export async function POST(req: Request, { params }: { params: { id: string } }) {
+  const formData = await req.formData();
+  const file = formData.get('file') as File;
+  
+  if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+  
+  const doc = {
+    id: String(Date.now()),
+    package_id: params.id,
+    file_name: file.name,
+    file_url: URL.createObjectURL(file),
+    page_count: 1,
+    role: formData.get('role') || 'pleading',
+    created_at: new Date().toISOString(),
+  };
+  
+  return NextResponse.json(doc, { status: 201 });
+}`,
+
+  'src/app/api/packages/[id]/documents/route.ts': `import { NextResponse } from 'next/server';
+
+let documents: any[] = [];
+
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  return NextResponse.json(documents.filter(d => d.package_id === params.id));
+}
+
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  documents = documents.filter(d => d.id !== params.id);
+  return NextResponse.json({ success: true });
+}`,
+
+  'src/app/api/packages/[id]/annexes/route.ts': `import { NextResponse } from 'next/server';
+
+let annexes: any[] = [];
+
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  return NextResponse.json(annexes.filter(a => a.package_id === params.id));
+}
+
+export async function POST(req: Request, { params }: { params: { id: string } }) {
+  const body = await req.json();
+  const annex = {
+    id: String(Date.now()),
+    package_id: params.id,
+    annex_number: annexes.length + 1,
+    annex_label: String(annexes.length + 1),
+    title: body.title || 'נספח חדש',
+    description: '',
+    sort_order: annexes.length + 1,
+    separator_enabled: true,
+    stamp_enabled: true,
+    stamp_position: 'left-top',
+    created_at: new Date().toISOString(),
+  };
+  annexes.push(annex);
+  return NextResponse.json(annex, { status: 201 });
+}`,
+
+  'src/app/api/packages/[id]/annexes/[annexId]/route.ts': `import { NextResponse } from 'next/server';
+
+let annexes: any[] = [];
+
+export async function PUT(req: Request, { params }: { params: { id: string; annexId: string } }) {
+  const body = await req.json();
+  const index = annexes.findIndex(a => a.id === params.annexId);
+  if (index === -1) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  annexes[index] = { ...annexes[index], ...body };
+  return NextResponse.json(annexes[index]);
+}
+
+export async function DELETE(req: Request, { params }: { params: { id: string; annexId: string } }) {
+  annexes = annexes.filter(a => a.id !== params.annexId);
+  return NextResponse.json({ success: true });
+}`,
+
+  'src/app/api/packages/[id]/generate/route.ts': `import { NextResponse } from 'next/server';
+
+export async function POST(req: Request, { params }: { params: { id: string } }) {
+  // Mock generation - just return a success message
+  return NextResponse.json({
+    success: true,
+    jobId: 'mock-job-id',
+    outputUrl: 'https://example.com/mock-output.pdf',
+  });
+}`,
+
+  'src/app/api/packages/[id]/preview/route.ts': `import { NextResponse } from 'next/server';
+
+export async function GET(req: Request, { params }: { params: { id: string } }) {
+  // Return a mock PDF (empty for now)
+  return new NextResponse(new ArrayBuffer(0), {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline; filename="preview.pdf"',
+    },
+  });
+}`,
+
+  'start.bat': `@echo off
+echo Installing dependencies...
+call npm install
+echo.
+echo Starting development server...
+call npm run dev
+echo.
+echo Server running at http://localhost:3000
+pause`,
+
+  'start.sh': `#!/bin/bash
+echo "Installing dependencies..."
+npm install
+echo
+echo "Starting development server..."
+npm run dev
+echo
+echo "Server running at http://localhost:3000"`,
+
+  'README.md': `# מערכת ניהול כתבי טענות
+
+## התקנה והרצה
+
+1. פתח את הפרויקט ב-VS Code
+2. הפעל את הטרמינל והרץ:
+   \`\`\`bash
+   npm install
+   npm run dev
+   \`\`\`
+3. פתח את הדפדפן בכתובת: http://localhost:3000
+
+## תכונות עיקריות
+
+- ✅ ניהול חבילות משפטיות
+- ✅ העלאת מסמכים ראשיים
+- ✅ ניהול נספחים
+- ✅ תצוגה מקדימה של PDF
+- ✅ ממשק בעברית
+
+## הערות
+
+- המערכת משתמשת בנתונים זמניים (Mock Data) לצורך הדגמה
+- ניתן להחליף את הנתונים הזמניים במסד נתונים אמיתי
+- העיבוד המלא של PDF דורש התקנת תלויות נוספות
+`
+};
+
+// יצירת התיקיות והקבצים
+function createProject() {
+  const baseDir = process.cwd();
+  
+  for (const [filePath, content] of Object.entries(projectStructure)) {
+    const fullPath = path.join(baseDir, filePath);
+    const dir = path.dirname(fullPath);
+    
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+      console.log(`📁 Created directory: ${dir}`);
+    }
+    
+    fs.writeFileSync(fullPath, content, 'utf8');
+    console.log(`📄 Created file: ${filePath}`);
+  }
+
+  console.log('\n✅ Project created successfully!');
+  console.log('\n📦 Run the following commands:');
+  console.log('   npm install');
+  console.log('   npm run dev');
+  console.log('\n🌐 Open http://localhost:3000 in your browser');
+}
+
+// הרצת הסקריפט
+createProject();
