@@ -48,6 +48,7 @@ export interface GenerateResult {
   layout: PackageLayout;
   total_pages: number;
   download_url: string;
+  file_name: string;
   warnings: ValidationIssue[];
 }
 
@@ -140,19 +141,6 @@ export const api = {
 
   reorderAnnexFiles: (id: string, annexId: string, order: string[]) =>
     request(`/api/packages/${id}/annexes/${annexId}/files`, json({ order })),
-
-  /* פיצול קובץ לנספחים לפי טווחי עמודים */
-  split: (
-    id: string,
-    documentId: string,
-    ranges: Array<{ from: number; to: number; title: string }>,
-    removeSource: boolean
-  ) =>
-    request(`/api/packages/${id}/split`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ document_id: documentId, ranges, remove_source: removeSource }),
-    }),
 
   /* מנוע */
   layout: (id: string) => request<PackageLayout>(`/api/packages/${id}/layout`),

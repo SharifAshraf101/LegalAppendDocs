@@ -1,6 +1,8 @@
 import { mutate } from '@/lib/db';
 import { withDefaults } from '@/lib/defaults';
-import { getBundle, resolveLabel } from '@/lib/repo';
+import { coversLanguage, pickFontFor } from '@/lib/fonts';
+import { docStrings } from '@/lib/labels';
+import { getBundle, getPackage, resolveLabel } from '@/lib/repo';
 import * as storage from '@/lib/storage';
 import { handler, notFound, ok, readJson } from '@/lib/api';
 import type { PleadingPackage } from '@/lib/types';
@@ -37,6 +39,32 @@ export const GET = handler(async (_req: Request, { params }: Params) => {
 
 export const PUT = handler(async (req: Request, { params }: Params) => {
   const body = await readJson<Partial<PleadingPackage>>(req);
+
+  if (body.language) {
+    const current = await getPackage(params.id);
+
+    if (current && current.language !== body.language) {
+      // גופן שאינו מכסה את השפה החדשה מוחלף אוטומטית, כדי שלא ייווצר
+      // מסמך שנראה תקין אך כל אותיותיו ריקות
+      if (!body.font_family && !(await coversLanguage(current.font_family, body.language))) {
+        const replacement = await pickFontFor(body.language);
+        if (replacement) body.font_family = replacement;
+      }
+
+      // ניסוחים שנשמרו בשפה הקודמת ולא נערכו ידנית מתאפסים, כדי שייגזרו
+      // מחדש מהשפה החדשה. ניסוח שהמשתמש שינה בעצמו נשאר כפי שהוא.
+      const previous = docStrings(current.language);
+      if (body.toc_title === undefined && current.toc_title === previous.toc) {
+        body.toc_title = '';
+      }
+      if (
+        body.stamp?.template === undefined &&
+        current.stamp.template === `${previous.annex} {label}`
+      ) {
+        body.stamp = { ...(body.stamp ?? {}), template: '' } as PleadingPackage['stamp'];
+      }
+    }
+  }
 
   const updated = await mutate((db) => {
     const index = db.pleading_packages.findIndex((p) => p.id === params.id);

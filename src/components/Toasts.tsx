@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed bottom-5 left-5 z-[100] flex w-[380px] max-w-[90vw] flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-5 end-5 z-[100] flex w-[380px] max-w-[90vw] flex-col gap-2">
         {toasts.map((toast) => {
           const { icon: Icon, cls } = TONE[toast.tone];
           return (
@@ -75,7 +75,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               <button
                 onClick={() => dismiss(toast.id)}
                 className="shrink-0 rounded p-0.5 opacity-60 hover:opacity-100"
-                aria-label="סגור"
+                aria-label="✕"
               >
                 <X size={14} />
               </button>

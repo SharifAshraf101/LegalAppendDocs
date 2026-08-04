@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { I18nProvider } from '@/lib/i18n';
 import { ToastProvider } from '@/components/Toasts';
 import './globals.css';
 
@@ -13,11 +14,32 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+/**
+ * קובע את שפת הממשק וכיוונה לפני הציור הראשון, כדי שטעינה בערבית
+ * או באנגלית לא תהבהב דרך עברית.
+ */
+const applyStoredLocale = `
+(function () {
+  try {
+    var l = localStorage.getItem('annexes.locale');
+    if (l === 'he' || l === 'ar' || l === 'en') {
+      document.documentElement.lang = l;
+      document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
+    }
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="he" dir="rtl">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: applyStoredLocale }} />
+      </head>
       <body>
-        <ToastProvider>{children}</ToastProvider>
+        <I18nProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </I18nProvider>
       </body>
     </html>
   );

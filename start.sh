@@ -1,8 +1,5 @@
 #!/bin/bash
-echo "Installing dependencies..."
-npm install
-echo
-echo "Starting development server..."
-npm run dev
-echo
-echo "Server running at http://localhost:3000"
+cd "$(dirname "$0")"
+[ -d node_modules ] || npm install
+[ -f .next/BUILD_ID ] || npm run build
+node scripts/launch.mjs

@@ -1,6 +1,6 @@
 import { mutate, newId, read } from '@/lib/db';
 import { build } from '@/lib/pdf/build';
-import { getBundle } from '@/lib/repo';
+import { getBundle, outputName } from '@/lib/repo';
 import * as storage from '@/lib/storage';
 import { validate } from '@/lib/validate';
 import { handler, fail, notFound, ok, readJson } from '@/lib/api';
@@ -76,7 +76,8 @@ export const POST = handler(async (req: Request, { params }: Params) => {
       void setProgress(job.id, percent, note);
     });
 
-    const key = await storage.save(params.id, `${bundle.pkg.title || 'כרך'}.pdf`, bytes);
+    const fileName = `${outputName(bundle.pkg, bundle.documents)}.pdf`;
+    const key = await storage.save(params.id, fileName, bytes);
     const completedAt = new Date().toISOString();
 
     await mutate((db) => {
@@ -111,6 +112,7 @@ export const POST = handler(async (req: Request, { params }: Params) => {
       layout,
       total_pages: layout.total_pages,
       download_url: `/api/packages/${params.id}/download`,
+      file_name: fileName,
       warnings: body?.ignore_warnings ? [] : issues.filter((i) => i.severity === 'warning'),
     });
   } catch (err: any) {

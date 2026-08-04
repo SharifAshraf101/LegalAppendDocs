@@ -1,21 +1,21 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type UploadOutcome, type ValidationReport } from '@/lib/client/api';
+import { useI18n } from '@/lib/i18n';
 import type { AnnexView, PackageLayout, PackageState, PleadingPackage } from '@/lib/types';
 import { useToast } from '../Toasts';
-import { Brush, Spinner, Table } from '../icons';
+import { Gear, Spinner } from '../icons';
 import { AnnexDialog } from '../dialogs/AnnexDialog';
 import { HelpDialog } from '../dialogs/HelpDialog';
+import { LanguageDialog } from '../dialogs/LanguageDialog';
 import { PackagesDialog } from '../dialogs/PackagesDialog';
 import { PreflightDialog } from '../dialogs/PreflightDialog';
 import { SettingsDialog, type SettingsTab } from '../dialogs/SettingsDialog';
-import { SplitDialog } from '../dialogs/SplitDialog';
 import { AnnexesPanel } from './AnnexesPanel';
 import { BottomBar } from './BottomBar';
 import { AddFilesButton } from './DropZone';
 import { MainDocumentsPanel } from './MainDocumentsPanel';
 import { Rail } from './Rail';
-import { SearchBox } from './SearchBox';
 import { TitleBar } from './TitleBar';
 import { Toggle } from './Toggle';
 
@@ -27,11 +27,12 @@ type Dialog =
   | { kind: 'annex'; annex: AnnexView }
   | { kind: 'packages' }
   | { kind: 'preflight' }
-  | { kind: 'split' }
+  | { kind: 'language' }
   | { kind: 'help' };
 
 export function Workspace() {
   const toast = useToast();
+  const { t } = useI18n();
 
   const [packageId, setPackageId] = useState<string | null>(null);
   const [state, setState] = useState<PackageState | null>(null);
@@ -50,9 +51,6 @@ export function Workspace() {
   const [report, setReport] = useState<ValidationReport | null>(null);
   const [validating, setValidating] = useState(false);
 
-  const [mainFilter, setMainFilter] = useState('');
-  const [annexFilter, setAnnexFilter] = useState('');
-
   const layoutTimer = useRef<number | null>(null);
 
   /* ── טעינה ראשונית ── */
@@ -70,7 +68,7 @@ export function Workspace() {
         if (chosen) {
           setPackageId(chosen);
         } else {
-          const created = await api.createPackage('הליך חדש');
+          const created = await api.createPackage(t('rail.new'));
           if (!cancelled) setPackageId(created.id);
         }
       } catch (err: any) {
@@ -202,7 +200,7 @@ export function Workspace() {
     if (!packageId) return;
     setGenerating(true);
     setProgress(2);
-    setNote('מתחיל בהפקה');
+    setNote(t('progress.start'));
 
     const poll = window.setInterval(async () => {
       try {
@@ -219,9 +217,9 @@ export function Workspace() {
     try {
       const result = await api.generate(packageId);
       setProgress(100);
-      setNote('הכרך מוכן');
+      setNote(t('progress.done'));
       result.warnings?.forEach((w) => toast.info(w.message));
-      toast.success(`הכרך הופק — ${result.total_pages} עמודים.`);
+      toast.success(t('toast.generated', { n: result.total_pages }));
       setLayout(result.layout);
       setDialog({ kind: 'none' });
       await refresh(false);
@@ -256,12 +254,12 @@ export function Workspace() {
   const preview = async () => {
     if (!packageId) return;
     setPreviewing(true);
-    setNote('בונה תצוגה מקדימה');
+    setNote(t('progress.preview'));
     try {
       const res = await fetch(`/api/packages/${packageId}/preview`);
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.error ?? 'יצירת התצוגה המקדימה נכשלה');
+        throw new Error(body?.error ?? t('toast.previewFailed'));
       }
       const url = URL.createObjectURL(await res.blob());
       window.open(url, '_blank');
@@ -284,9 +282,9 @@ export function Workspace() {
 
   const createPackage = async () => {
     try {
-      const created = await api.createPackage('הליך חדש');
+      const created = await api.createPackage(t('rail.new'));
       openPackage(created.id);
-      toast.success('נוצר הליך חדש');
+      toast.success(t('toast.packageCreated'));
     } catch (err: any) {
       toast.error(err.message);
     }
@@ -300,7 +298,7 @@ export function Workspace() {
         <TitleBar />
         <div className="flex flex-1 items-center justify-center gap-2 text-[14px] text-ink-muted">
           <Spinner size={20} className="text-brand" />
-          טוען…
+          {t('app.loading')}
         </div>
       </div>
     );
@@ -324,74 +322,51 @@ export function Workspace() {
           onOpen={() => setDialog({ kind: 'packages' })}
           onSave={() => {
             void refresh();
-            toast.success('הטיוטה מעודכנת. כל שינוי נשמר אוטומטית.');
+            toast.success(t('toast.draftSaved'));
           }}
           onNumbering={() => setDialog({ kind: 'settings', tab: 'numbering' })}
-          onTypography={() => setDialog({ kind: 'settings', tab: 'typography' })}
+          onTypography={() => setDialog({ kind: 'language' })}
           onHelp={() => setDialog({ kind: 'help' })}
         />
 
         <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4">
           {/* ── מסמכים עיקריים ── */}
           <div className="mb-2.5 flex items-center gap-2">
-            <h2 className="text-[15px] font-semibold">מסמכים עיקריים</h2>
+            <h2 className="text-[15px] font-semibold">{t('section.main')}</h2>
             <AddFilesButton onFiles={uploadMain} disabled={uploadingMain} />
-
-            <div className="flex-1" />
-
-            <button className="btn-outline" onClick={() => setDialog({ kind: 'split' })}>
-              פיצול לנספחים
-            </button>
-            <button
-              className="btn-outline"
-              onClick={() => toast.info('מחשבון המועדים אינו נכלל בגרסה זו.')}
-            >
-              מחשבון מועדים
-            </button>
-            <button
-              className="btn-outline"
-              onClick={() => toast.info('מחולל כתבי הטענות אינו נכלל בגרסה זו.')}
-            >
-              מחולל כתבי טענות
-            </button>
-            <button className="btn-quiet" disabled title="אינו נכלל בגרסה זו">
-              מסמך פורטפוליו
-            </button>
-            <SearchBox value={mainFilter} onChange={setMainFilter} placeholder="חיפוש מסמך" />
           </div>
 
           <MainDocumentsPanel
             documents={state.documents}
             layout={layout}
-            filter={mainFilter}
             busy={uploadingMain}
             onUpload={uploadMain}
             onReorder={(order) => void run(() => api.reorderDocuments(pkg.id, order))}
             onPatch={(docId, patch) => void run(() => api.updateDocument(pkg.id, docId, patch))}
-            onDelete={(docId) => void run(() => api.deleteDocument(pkg.id, docId), 'המסמך הוסר')}
+            onDelete={(docId) => void run(() => api.deleteDocument(pkg.id, docId), t('toast.docRemoved'))}
           />
 
           {/* ── מסמכים נלווים ── */}
           <div className="mb-2.5 mt-5 flex items-center gap-2">
-            <h2 className="text-[15px] font-semibold">מסמכים נלווים</h2>
+            <h2 className="text-[15px] font-semibold">{t('section.annex')}</h2>
             <AddFilesButton onFiles={uploadAnnexes} disabled={uploadingAnnex} />
 
             <div className="flex-1" />
 
             <Toggle
-              label="הוסף תוכן עניינים"
+              label={t('toggle.toc')}
               checked={pkg.toc_enabled}
               onChange={(v) => void patchPackage({ toc_enabled: v })}
             />
             <Toggle
-              label="הוסף עמודי שער"
-              title="דף הסבר לפני כל נספח"
+              label={t('toggle.cover')}
+              title={t('toggle.coverHint')}
               checked={pkg.separator_enabled}
               onChange={(v) => void patchPackage({ separator_enabled: v })}
             />
             <Toggle
-              label="הוסף סימון בעמוד הראשון"
-              title="הטבעת תווית הנספח"
+              label={t('toggle.stamp')}
+              title={t('toggle.stampHint')}
               checked={pkg.stamp_enabled}
               onChange={(v) => void patchPackage({ stamp_enabled: v })}
             />
@@ -399,29 +374,20 @@ export function Workspace() {
             <button
               onClick={() => setDialog({ kind: 'settings', tab: 'structure' })}
               className="rounded p-1.5 text-ink hover:bg-black/5"
-              title="הגדרות תוכן עניינים ודפי הסבר"
+              title={t('settings.title')}
             >
-              <Table size={20} />
+              <Gear size={20} />
             </button>
-            <button
-              onClick={() => setDialog({ kind: 'settings', tab: 'stamp' })}
-              className="rounded p-1.5 text-ink hover:bg-black/5"
-              title="עיצוב התוויות"
-            >
-              <Brush size={20} />
-            </button>
-            <SearchBox value={annexFilter} onChange={setAnnexFilter} placeholder="חיפוש נספח" />
           </div>
 
           <AnnexesPanel
             annexes={state.annexes}
             layout={layout}
-            filter={annexFilter}
             busy={uploadingAnnex}
             onUpload={uploadAnnexes}
             onReorder={(order) => void run(() => api.reorderAnnexes(pkg.id, order))}
             onPatch={(annexId, patch) => void run(() => api.updateAnnex(pkg.id, annexId, patch))}
-            onDelete={(annexId) => void run(() => api.deleteAnnex(pkg.id, annexId), 'הנספח נמחק')}
+            onDelete={(annexId) => void run(() => api.deleteAnnex(pkg.id, annexId), t('toast.annexDeleted'))}
             onEdit={(annex) => setDialog({ kind: 'annex', annex })}
           />
 
@@ -431,7 +397,7 @@ export function Workspace() {
 
       <BottomBar
         progress={generating ? progress : layout ? 100 : 0}
-        note={generating ? note : calculating ? 'מחשב מספרי עמודים…' : note}
+        note={generating ? note : calculating ? t('bottom.calculating') : note}
         totalPages={layout?.total_pages ?? null}
         canGenerate={canGenerate}
         generating={generating}
@@ -458,7 +424,6 @@ export function Workspace() {
       {dialog.kind === 'annex' && (
         <AnnexDialog
           annex={state.annexes.find((a) => a.id === dialog.annex.id) ?? dialog.annex}
-          pkg={pkg}
           onClose={() => setDialog({ kind: 'none' })}
           onPatch={(patch) => run(() => api.updateAnnex(pkg.id, dialog.annex.id, patch))}
           onAddFiles={async (files) => {
@@ -487,18 +452,6 @@ export function Workspace() {
         />
       )}
 
-      {dialog.kind === 'split' && (
-        <SplitDialog
-          documents={state.documents}
-          onClose={() => setDialog({ kind: 'none' })}
-          onSplit={async (docId, ranges, removeSource) => {
-            await api.split(pkg.id, docId, ranges, removeSource);
-            await refresh();
-            toast.success(`נוצרו ${ranges.length} נספחים`);
-          }}
-        />
-      )}
-
       {dialog.kind === 'preflight' && (
         <PreflightDialog
           report={report}
@@ -506,6 +459,15 @@ export function Workspace() {
           generating={generating}
           onClose={() => setDialog({ kind: 'none' })}
           onConfirm={generate}
+        />
+      )}
+
+      {dialog.kind === 'language' && (
+        <LanguageDialog
+          pkg={pkg}
+          onClose={() => setDialog({ kind: 'none' })}
+          onDocLanguage={(language) => void patchPackage({ language })}
+          onOpenFontSettings={() => setDialog({ kind: 'settings', tab: 'typography' })}
         />
       )}
 

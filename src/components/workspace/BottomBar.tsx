@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n';
 import { Download, Eye, Spinner } from '../icons';
 
 /**
@@ -34,6 +35,8 @@ export function BottomBar({
   onGenerate,
   onDownload,
 }: Props) {
+  const { t } = useI18n();
+
   return (
     <footer className="flex shrink-0 items-center gap-4 px-6 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -46,7 +49,7 @@ export function BottomBar({
         <div className="flex items-center gap-3 text-[12px] text-ink-muted">
           {note && <span>{note}</span>}
           {totalPages !== null && !generating && (
-            <span className="tabular-nums">סה״כ {totalPages} עמודים בכרך</span>
+            <span className="tabular-nums">{t('bottom.total', { n: totalPages })}</span>
           )}
         </div>
       </div>
@@ -54,21 +57,21 @@ export function BottomBar({
       <div className="flex shrink-0 items-center gap-2">
         <button className="btn-outline" onClick={onCalculate} disabled={calculating}>
           {calculating && <Spinner size={14} />}
-          חשב עמודים
+          {t('bottom.calculate')}
         </button>
         <button className="btn-outline" onClick={onPreview} disabled={previewing || !canGenerate}>
           {previewing ? <Spinner size={14} /> : <Eye size={15} />}
-          תצוגה מקדימה
+          {t('bottom.preview')}
         </button>
         {hasOutput && (
           <button className="btn-outline" onClick={onDownload}>
             <Download size={15} />
-            הורד
+            {t('bottom.download')}
           </button>
         )}
         <button className="btn-primary min-w-[130px]" onClick={onGenerate} disabled={!canGenerate || generating}>
           {generating && <Spinner size={14} />}
-          צור מסמך
+          {t('bottom.generate')}
         </button>
       </div>
     </footer>

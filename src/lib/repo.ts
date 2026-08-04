@@ -55,4 +55,42 @@ export function nextOrder(items: Array<{ sort_order: number }>): number {
   return items.reduce((max, item) => Math.max(max, item.sort_order), 0) + 1;
 }
 
+/** תווים שמערכות קבצים אינן מקבלות בשם קובץ. רווחים ומקפים נשמרים. */
+const ILLEGAL_IN_FILENAME = /[\\/:*?"<>|]/g;
+const MAX_FILENAME = 120;
+
+/** מסיר תווי בקרה, שאינם חוקיים בשם קובץ ואינם נראים בממשק */
+const stripControlChars = (text: string): string =>
+  Array.from(text)
+    .filter((ch) => ch.charCodeAt(0) >= 32)
+    .join('');
+
+/**
+ * שם הקובץ המופק, ללא סיומת.
+ *
+ * נגזר משם המסמך הראשון בחלק הראשי — בדרך כלל כתב הטענות — כדי שהכרך
+ * יישמר בשם שעורך הדין מזהה. שם ההליך משמש רק כנפילה, למקרה שטרם
+ * הועלה מסמך ראשי.
+ */
+export function outputName(
+  pkg: Pick<PleadingPackage, 'title'>,
+  documents: PackageDocument[]
+): string {
+  const first = documents[0];
+  const source =
+    first?.title?.trim() ||
+    first?.file_name?.replace(/\.[^.]+$/, '').trim() ||
+    pkg.title?.trim() ||
+    'כרך';
+
+  const cleaned = stripControlChars(source)
+    .replace(ILLEGAL_IN_FILENAME, '-')
+    .replace(/\s+/g, ' ')
+    // ווינדוס אינו מקבל נקודה או רווח בסוף שם קובץ
+    .replace(/[. ]+$/, '')
+    .trim();
+
+  return (cleaned || 'כרך').slice(0, MAX_FILENAME);
+}
+
 export type { Annex, AnnexFile, PackageDocument, PleadingPackage };

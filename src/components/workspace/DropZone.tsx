@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 import { Spinner } from '../icons';
 
 /**
@@ -22,6 +23,7 @@ export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps
   const [over, setOver] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const depth = useRef(0);
+  const { t } = useI18n();
 
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
@@ -78,13 +80,13 @@ export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps
           {busy ? (
             <>
               <Spinner size={26} className="text-brand" />
-              <span className="text-[14px] text-ink-muted">מעלה קבצים…</span>
+              <span className="text-[14px] text-ink-muted">{t('drop.uploading')}</span>
             </>
           ) : (
             <>
-              <span className="text-[20px] text-ink-faint">בחר מסמכים או גרור לכאן</span>
+              <span className="text-[20px] text-ink-faint">{t('drop.title')}</span>
               <span className="text-[13px] text-ink-faint/90">
-                {hint ?? 'ניתן לצרף את כל סוגי הקבצים'}
+                {hint ?? t('drop.hint')}
               </span>
             </>
           )}
@@ -93,7 +95,7 @@ export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps
 
       {over && !empty && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center border-2 border-dashed border-brand bg-brand-soft/80">
-          <span className="text-[15px] font-semibold text-brand">שחרר כדי לצרף</span>
+          <span className="text-[15px] font-semibold text-brand">{t('drop.release')}</span>
         </div>
       )}
     </div>
@@ -103,7 +105,7 @@ export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps
 /** כפתור להוספת קבצים מתוך שורת הכותרת של המקטע */
 export function AddFilesButton({
   onFiles,
-  label = '+ הוספה',
+  label,
   className = 'btn-primary',
   disabled,
 }: {
@@ -113,6 +115,7 @@ export function AddFilesButton({
   disabled?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const { t } = useI18n();
   return (
     <>
       <input
@@ -133,7 +136,7 @@ export function AddFilesButton({
         disabled={disabled}
         onClick={() => input.current?.click()}
       >
-        {label}
+        {label ?? t('btn.add')}
       </button>
     </>
   );

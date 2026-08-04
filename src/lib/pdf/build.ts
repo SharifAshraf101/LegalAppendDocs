@@ -1,6 +1,6 @@
 import { PDFDocument, rgb, type PDFPage } from 'pdf-lib';
 import { embed, type EmbeddedFonts } from '../fonts';
-import { annexLabel, pageLabel } from '../labels';
+import { annexLabel, docStrings, pageLabel } from '../labels';
 import * as storage from '../storage';
 import type {
   Annex,
@@ -170,7 +170,7 @@ export async function calculateLayout(input: BuildInput): Promise<PackageLayout>
 
   // גופנים נדרשים כדי למדוד את שבירת השורות בתוכן העניינים
   const probe = await PDFDocument.create();
-  const fonts = await embed(probe, pkg.font_family);
+  const fonts = await embed(probe, pkg.font_family, textsToRender(pkg, counted));
 
   return converge(pkg, documents, counted, fonts);
 }
@@ -199,6 +199,29 @@ async function countAnnexes(
     });
   }
   return out;
+}
+
+/**
+ * כל הטקסט שהמערכת עומדת לצייר בעצמה. משמש לקביעת הכתבים הנדרשים,
+ * כדי להטביע רק את הגופנים שבאמת דרושים למסמך.
+ */
+function textsToRender(pkg: PleadingPackage, annexes: CountedAnnex[]): string[] {
+  const words = docStrings(pkg.language);
+  return [
+    pkg.toc_title || words.toc,
+    words.annex,
+    words.colLabel,
+    words.colTitle,
+    words.colPage,
+    words.pageShort,
+    words.pageFull,
+    pkg.stamp.template,
+    ...annexes.flatMap((entry) => [
+      entry.label,
+      entry.bundle.annex.title,
+      entry.bundle.annex.description,
+    ]),
+  ].filter(Boolean);
 }
 
 /**
@@ -247,7 +270,7 @@ export async function build(
   const counted = await countAnnexes(pkg, annexBundles, cache);
 
   const out = await PDFDocument.create();
-  const fonts = await embed(out, pkg.font_family);
+  const fonts = await embed(out, pkg.font_family, textsToRender(pkg, counted));
 
   report(20, 'מחשב מיקומי עמודים');
   const layout = converge(pkg, documents, counted, fonts);
@@ -346,7 +369,8 @@ function stampAnnexes(
     if (scope === 'first' && m.offsetInAnnex !== 0) continue;
 
     const position: StampPosition = entry.bundle.annex.stamp_position ?? pkg.stamp.position;
-    const text = (pkg.stamp.template || 'נספח {label}').replace('{label}', entry.label);
+    const template = pkg.stamp.template || `${docStrings(pkg.language).annex} {label}`;
+    const text = template.replace('{label}', entry.label);
     drawStamp(pages[i], text, fonts, pkg, position);
   }
 }
@@ -429,7 +453,7 @@ function numberPages(
 
     const page = pages[i];
     const { width: VW } = visualBox(page);
-    const text = pageLabel(counter, pkg.page_label_style);
+    const text = pageLabel(counter, pkg.page_label_style, pkg.language);
     const textW = measure(text, fonts.regular, size);
 
     const bottom = 28;

@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { api } from '@/lib/client/api';
-import { hebrewNumeral, latinLetter, pageLabel } from '@/lib/labels';
+import { useI18n, type MessageKey } from '@/lib/i18n';
+import { docStrings, hebrewNumeral, latinLetter, pageLabel } from '@/lib/labels';
 import type { PleadingPackage } from '@/lib/types';
 import { CheckRow, Field, Modal } from '../Modal';
 
@@ -12,12 +13,19 @@ import { CheckRow, Field, Modal } from '../Modal';
 
 export type SettingsTab = 'case' | 'structure' | 'stamp' | 'numbering' | 'typography';
 
-const TABS: Array<{ id: SettingsTab; label: string }> = [
-  { id: 'case', label: 'פרטי ההליך' },
-  { id: 'structure', label: 'תוכן עניינים ודפי הסבר' },
-  { id: 'stamp', label: 'תוויות' },
-  { id: 'numbering', label: 'מספור עמודים' },
-  { id: 'typography', label: 'גופנים ושפה' },
+const TABS: Array<{ id: SettingsTab; key: MessageKey }> = [
+  { id: 'case', key: 'settings.tab.case' },
+  { id: 'structure', key: 'settings.tab.structure' },
+  { id: 'stamp', key: 'settings.tab.stamp' },
+  { id: 'numbering', key: 'settings.tab.numbering' },
+  { id: 'typography', key: 'settings.tab.typography' },
+];
+
+const POSITIONS: Array<{ value: PleadingPackage['stamp']['position']; key: MessageKey }> = [
+  { value: 'left-top', key: 'pos.leftTop' },
+  { value: 'right-top', key: 'pos.rightTop' },
+  { value: 'left-bottom', key: 'pos.leftBottom' },
+  { value: 'right-bottom', key: 'pos.rightBottom' },
 ];
 
 interface Props {
@@ -28,6 +36,7 @@ interface Props {
 }
 
 export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
+  const { t, locale } = useI18n();
   const [active, setActive] = useState<SettingsTab>(tab);
   const [form, setForm] = useState<PleadingPackage>(pkg);
   const [fonts, setFonts] = useState<Array<{ family: string; has_bold: boolean }>>([]);
@@ -64,51 +73,51 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
 
   return (
     <Modal
-      title="הגדרות"
-      subtitle="חלות על ההפקה הבאה של הכרך"
+      title={t('settings.title')}
+      subtitle={t('settings.subtitle')}
       onClose={onClose}
       width="max-w-3xl"
       footer={
         <>
           <button className="btn-outline" onClick={onClose}>
-            ביטול
+            {t('common.cancel')}
           </button>
           <button className="btn-primary" onClick={save} disabled={saving}>
-            שמור
+            {t('common.save')}
           </button>
         </>
       }
     >
       <div className="mb-5 flex flex-wrap gap-1 border-b border-line">
-        {TABS.map((t) => (
+        {TABS.map((entry) => (
           <button
-            key={t.id}
-            onClick={() => setActive(t.id)}
+            key={entry.id}
+            onClick={() => setActive(entry.id)}
             className={`-mb-px border-b-2 px-3 py-2 text-[13px] transition-colors ${
-              active === t.id
+              active === entry.id
                 ? 'border-brand font-semibold text-brand'
                 : 'border-transparent text-ink-muted hover:text-ink'
             }`}
           >
-            {t.label}
+            {t(entry.key)}
           </button>
         ))}
       </div>
 
       {active === 'case' && (
         <div className="grid grid-cols-2 gap-4">
-          <Field label="שם ההליך" className="col-span-2">
+          <Field label={t('settings.case.title')} className="col-span-2">
             <input className="field" value={form.title} onChange={(e) => set('title', e.target.value)} />
           </Field>
-          <Field label="סוג כתב הטענות">
+          <Field label={t('settings.case.type')}>
             <input
               className="field"
               value={form.document_type}
               onChange={(e) => set('document_type', e.target.value)}
-              placeholder="כתב הגנה, בקשה, ערעור…"
+              placeholder={t('settings.case.typePlaceholder')}
             />
           </Field>
-          <Field label="מספר תיק">
+          <Field label={t('settings.case.number')}>
             <input
               className="field"
               value={form.case_number}
@@ -116,20 +125,20 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
               placeholder="12345-06-23"
             />
           </Field>
-          <Field label="בית המשפט / בית הדין" className="col-span-2">
+          <Field label={t('settings.case.court')} className="col-span-2">
             <input
               className="field"
               value={form.court_name}
               onChange={(e) => set('court_name', e.target.value)}
             />
           </Field>
-          <Field label="שמות הצדדים" className="col-span-2">
+          <Field label={t('settings.case.parties')} className="col-span-2">
             <textarea
               className="field"
               rows={3}
               value={form.parties}
               onChange={(e) => set('parties', e.target.value)}
-              placeholder="התובע: … / הנתבע: …"
+              placeholder={t('settings.case.partiesPlaceholder')}
             />
           </Field>
         </div>
@@ -138,55 +147,58 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
       {active === 'structure' && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="כותרת תוכן העניינים">
+            <Field label={t('settings.struct.tocTitle')}>
               <input
                 className="field"
                 value={form.toc_title}
+                placeholder={docStrings(form.language).toc}
                 onChange={(e) => set('toc_title', e.target.value)}
               />
             </Field>
-            <Field label="שיטת הסימון" hint={labelSample}>
+            <Field label={t('settings.struct.labelStyle')} hint={labelSample}>
               <select
                 className="field"
                 value={form.annex_label_style}
-                onChange={(e) => set('annex_label_style', e.target.value as PleadingPackage['annex_label_style'])}
+                onChange={(e) =>
+                  set('annex_label_style', e.target.value as PleadingPackage['annex_label_style'])
+                }
               >
-                <option value="number">מספרים — 1, 2, 3</option>
-                <option value="hebrew">אותיות עבריות — א, ב, ג</option>
-                <option value="latin">אותיות לטיניות — A, B, C</option>
+                <option value="number">{t('settings.struct.styleNumber')}</option>
+                <option value="hebrew">{t('settings.struct.styleHebrew')}</option>
+                <option value="latin">{t('settings.struct.styleLatin')}</option>
               </select>
             </Field>
             <Field
-              label="מספר העמוד בתוכן העניינים מפנה אל"
+              label={t('settings.struct.tocTarget')}
               className="col-span-2"
-              hint="ברירת המחדל מפנה לעמוד הראשון של המסמך המצורף, כמקובל בכתבי טענות"
+              hint={t('settings.struct.tocTargetHint')}
             >
               <select
                 className="field"
                 value={form.toc_target}
                 onChange={(e) => set('toc_target', e.target.value as PleadingPackage['toc_target'])}
               >
-                <option value="annex_first_page">העמוד הראשון של המסמך המצורף</option>
-                <option value="separator">דף ההסבר של הנספח</option>
+                <option value="annex_first_page">{t('settings.struct.targetFirst')}</option>
+                <option value="separator">{t('settings.struct.targetSeparator')}</option>
               </select>
             </Field>
           </div>
 
           <div className="rounded-md border border-line p-3">
             <CheckRow
-              label="הוסף תוכן עניינים"
-              hint="נוצר אחרי המסמכים הראשיים, ומחושב איטרטיבית כדי שגם תוכן עניינים רב־עמודי לא ישבש את המספור"
+              label={t('settings.struct.tocEnabled')}
+              hint={t('settings.struct.tocEnabledHint')}
               checked={form.toc_enabled}
               onChange={(v) => set('toc_enabled', v)}
             />
             <CheckRow
-              label="הוסף דף הסבר לפני כל נספח"
-              hint="ניתן לכבות לנספח מסוים בחלון עריכת הנספח"
+              label={t('settings.struct.sepEnabled')}
+              hint={t('settings.struct.sepEnabledHint')}
               checked={form.separator_enabled}
               onChange={(v) => set('separator_enabled', v)}
             />
             <CheckRow
-              label="הטבע תווית על הנספחים"
+              label={t('settings.struct.stampEnabled')}
               checked={form.stamp_enabled}
               onChange={(v) => set('stamp_enabled', v)}
             />
@@ -196,36 +208,44 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
 
       {active === 'stamp' && (
         <div className="grid grid-cols-2 gap-4">
-          <Field label="נוסח התווית" hint="‏{label} מוחלף בסימון הנספח" className="col-span-2">
+          <Field
+            label={t('settings.stamp.template')}
+            hint={t('settings.stamp.templateHint')}
+            className="col-span-2"
+          >
             <input
               className="field"
               value={form.stamp.template}
+              placeholder={`${docStrings(form.language).annex} {label}`}
               onChange={(e) => setStamp('template', e.target.value)}
             />
           </Field>
-          <Field label="מיקום">
+          <Field label={t('settings.stamp.position')}>
             <select
               className="field"
               value={form.stamp.position}
-              onChange={(e) => setStamp('position', e.target.value as PleadingPackage['stamp']['position'])}
+              onChange={(e) =>
+                setStamp('position', e.target.value as PleadingPackage['stamp']['position'])
+              }
             >
-              <option value="left-top">שמאל עליון</option>
-              <option value="right-top">ימין עליון</option>
-              <option value="left-bottom">שמאל תחתון</option>
-              <option value="right-bottom">ימין תחתון</option>
+              {POSITIONS.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {t(p.key)}
+                </option>
+              ))}
             </select>
           </Field>
-          <Field label="על אילו עמודים">
+          <Field label={t('settings.stamp.scope')}>
             <select
               className="field"
               value={form.stamp.scope}
               onChange={(e) => setStamp('scope', e.target.value as PleadingPackage['stamp']['scope'])}
             >
-              <option value="first">רק העמוד הראשון</option>
-              <option value="all">כל עמודי הנספח</option>
+              <option value="first">{t('annexDlg.scopeFirst')}</option>
+              <option value="all">{t('annexDlg.scopeAll')}</option>
             </select>
           </Field>
-          <Field label="גודל גופן">
+          <Field label={t('settings.stamp.fontSize')}>
             <input
               type="number"
               min={8}
@@ -235,7 +255,7 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
               onChange={(e) => setStamp('font_size', Number(e.target.value) || 14)}
             />
           </Field>
-          <Field label="מרחק משולי הדף (נק׳)">
+          <Field label={t('settings.stamp.margin')}>
             <input
               type="number"
               min={0}
@@ -245,7 +265,7 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
               onChange={(e) => setStamp('margin', Number(e.target.value) || 0)}
             />
           </Field>
-          <Field label="שקיפות" hint={`${Math.round(form.stamp.opacity * 100)}%`}>
+          <Field label={t('settings.stamp.opacity')} hint={`${Math.round(form.stamp.opacity * 100)}%`}>
             <input
               type="range"
               min={20}
@@ -257,19 +277,18 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
           </Field>
           <div className="pt-5">
             <CheckRow
-              label="רקע לבן"
+              label={t('settings.stamp.background')}
               checked={form.stamp.background}
               onChange={(v) => setStamp('background', v)}
             />
             <CheckRow
-              label="מסגרת שחורה"
+              label={t('settings.stamp.border')}
               checked={form.stamp.border}
               onChange={(v) => setStamp('border', v)}
             />
           </div>
           <p className="col-span-2 rounded-md bg-brand-soft px-3 py-2 text-[12px] leading-relaxed text-ink">
-            התווית מוטבעת כשכבת טקסט ווקטורית על העמוד המקורי. המסמך אינו מוקטן, אינו מומר
-            לתמונה, והטקסט שבו נשאר ניתן לחיפוש.
+            {t('settings.stamp.note')}
           </p>
         </div>
       )}
@@ -277,15 +296,12 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
       {active === 'numbering' && (
         <div className="space-y-4">
           <CheckRow
-            label="הדפס מספור עמודים על הכרך"
+            label={t('settings.num.enabled')}
             checked={form.numbering_enabled}
             onChange={(v) => set('numbering_enabled', v)}
           />
           <div className="grid grid-cols-2 gap-4">
-            <Field
-              label="התחל להדפיס מהעמוד"
-              hint="עמודים שלפניו ייכללו בכרך בלי מספר מודפס — למשל עמוד אישור הגשה"
-            >
+            <Field label={t('settings.num.start')} hint={t('settings.num.startHint')}>
               <input
                 type="number"
                 min={1}
@@ -294,7 +310,7 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
                 onChange={(e) => set('numbering_start', Math.max(1, Number(e.target.value) || 1))}
               />
             </Field>
-            <Field label="המספר הראשון שיודפס">
+            <Field label={t('settings.num.first')}>
               <input
                 type="number"
                 min={0}
@@ -303,19 +319,26 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
                 onChange={(e) => set('numbering_first_number', Number(e.target.value) || 1)}
               />
             </Field>
-            <Field label="נוסח" hint={`דוגמה: ${pageLabel(13, form.page_label_style)}`}>
+            <Field
+              label={t('settings.num.style')}
+              hint={t('settings.num.styleHint', {
+                sample: pageLabel(13, form.page_label_style, form.language),
+              })}
+            >
               <select
                 className="field"
                 value={form.page_label_style}
-                onChange={(e) => set('page_label_style', e.target.value as PleadingPackage['page_label_style'])}
+                onChange={(e) =>
+                  set('page_label_style', e.target.value as PleadingPackage['page_label_style'])
+                }
               >
-                <option value="plain">13</option>
-                <option value="short">עמ׳ 13</option>
-                <option value="full">עמוד 13</option>
-                <option value="dashes">- 13 -</option>
+                <option value="plain">{pageLabel(13, 'plain', form.language)}</option>
+                <option value="short">{pageLabel(13, 'short', form.language)}</option>
+                <option value="full">{pageLabel(13, 'full', form.language)}</option>
+                <option value="dashes">{pageLabel(13, 'dashes', form.language)}</option>
               </select>
             </Field>
-            <Field label="מיקום">
+            <Field label={t('settings.num.position')}>
               <select
                 className="field"
                 value={form.numbering_position}
@@ -323,12 +346,12 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
                   set('numbering_position', e.target.value as PleadingPackage['numbering_position'])
                 }
               >
-                <option value="bottom-center">מרכז תחתון</option>
-                <option value="bottom-right">ימין תחתון</option>
-                <option value="bottom-left">שמאל תחתון</option>
+                <option value="bottom-center">{t('settings.num.posCenter')}</option>
+                <option value="bottom-right">{t('settings.num.posRight')}</option>
+                <option value="bottom-left">{t('settings.num.posLeft')}</option>
               </select>
             </Field>
-            <Field label="גודל גופן">
+            <Field label={t('settings.num.fontSize')}>
               <input
                 type="number"
                 min={6}
@@ -340,13 +363,13 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
             </Field>
           </div>
           <CheckRow
-            label="כסה מספור קיים"
-            hint="מצייר מלבן לבן מתחת למספר החדש. שימושי כשהקובץ המקורי כבר ממוספר"
+            label={t('settings.num.cover')}
+            hint={t('settings.num.coverHint')}
             checked={form.numbering_cover_existing}
             onChange={(v) => set('numbering_cover_existing', v)}
           />
           <p className="rounded-md bg-slate-50 px-3 py-2 text-[12px] leading-relaxed text-ink-muted">
-            החרגת מסמך ראשי שלם מהמספור נעשית בטבלת המסמכים, בשדה ההחרגה של אותו מסמך.
+            {t('settings.num.note')}
           </p>
         </div>
       )}
@@ -354,18 +377,21 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
       {active === 'typography' && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
-            <Field label="שפת המסמך">
+            <Field
+              label={t('settings.type.docLanguage')}
+              hint={t('settings.type.docLanguageHint')}
+            >
               <select
                 className="field"
                 value={form.language}
                 onChange={(e) => set('language', e.target.value as PleadingPackage['language'])}
               >
-                <option value="he">עברית</option>
-                <option value="ar">ערבית</option>
-                <option value="en">אנגלית</option>
+                <option value="he">{t('lang.he')}</option>
+                <option value="ar">{t('lang.ar')}</option>
+                <option value="en">{t('lang.en')}</option>
               </select>
             </Field>
-            <Field label="גופן העמודים המופקים">
+            <Field label={t('settings.type.font')}>
               <select
                 className="field"
                 value={form.font_family}
@@ -374,7 +400,7 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
                 {fonts.map((f) => (
                   <option key={f.family} value={f.family}>
                     {f.family}
-                    {f.has_bold ? '' : ' (ללא מודגש)'}
+                    {f.has_bold ? '' : t('settings.type.noBold')}
                   </option>
                 ))}
               </select>
@@ -383,19 +409,29 @@ export function SettingsDialog({ pkg, tab, onClose, onSave }: Props) {
 
           <div
             className="rounded-md border border-line p-4 text-center font-david"
-            style={{ direction: 'rtl' }}
+            dir={form.language === 'en' ? 'ltr' : 'rtl'}
+            lang={form.language}
           >
-            <p className="text-[22px] font-bold">נספח 1</p>
-            <p className="mt-2 text-[15px]">תעודות אקדמיות, רישיונות מקצועיים ותעודות הסמכה</p>
-            <p className="mt-3 text-[13px] text-ink-muted">עמ׳ 13</p>
+            <p className="text-[22px] font-bold">
+              {form.language === 'ar' ? 'ملحق 1' : form.language === 'en' ? 'Annex 1' : 'נספח 1'}
+            </p>
+            <p className="mt-2 text-[15px]">
+              {form.language === 'ar'
+                ? 'شهادات أكاديمية ورخص مهنية وشهادات اعتماد'
+                : form.language === 'en'
+                  ? 'Academic certificates and professional licences'
+                  : 'תעודות אקדמיות, רישיונות מקצועיים ותעודות הסמכה'}
+            </p>
+            <p className="mt-3 text-[13px] text-ink-muted">
+              {pageLabel(13, 'short', form.language)}
+            </p>
           </div>
 
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-900">
-            המערכת מגיעה עם <strong>David Libre</strong> ברישיון OFL, המתיר הטמעה ב-PDF והפצה,
-            ולכן מתאים גם להרצה בענן. גופן <strong>David</strong> של Windows אינו נכלל: הרישיון
-            שלו אינו מתיר בהכרח העתקה לשרת. משרד שברשותו רישיון מתאים יכול להעתיק קובץ TTF
-            לתיקייה <code className="font-mono">public/fonts</code>, והוא יופיע ברשימה כאן.
-            לערבית יש להוסיף גופן נפרד — David Libre אינו מכיל אותיות ערביות.
+          <p
+            className="rounded-md bg-amber-50 px-3 py-2 text-[12px] leading-relaxed text-amber-900"
+            lang={locale}
+          >
+            {t('settings.type.fontNote')}
           </p>
         </div>
       )}

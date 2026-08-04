@@ -1,5 +1,5 @@
 import { build } from '@/lib/pdf/build';
-import { getBundle } from '@/lib/repo';
+import { getBundle, outputName } from '@/lib/repo';
 import { handler, fail, notFound } from '@/lib/api';
 
 export const runtime = 'nodejs';
@@ -21,11 +21,12 @@ export const GET = handler(async (_req: Request, { params }: Params) => {
   }
 
   const { bytes } = await build(bundle);
+  const name = `${outputName(bundle.pkg, bundle.documents)}.pdf`;
 
   return new Response(bytes as any, {
     headers: {
       'Content-Type': 'application/pdf',
-      'Content-Disposition': 'inline; filename="preview.pdf"',
+      'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(name)}`,
       'Cache-Control': 'no-store',
     },
   });

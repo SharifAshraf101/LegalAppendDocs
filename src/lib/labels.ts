@@ -59,12 +59,56 @@ export function annexLabel(index: number, style: LabelStyle): string {
   }
 }
 
-export function pageLabel(n: number, style: PageLabelStyle): string {
+/**
+ * נוסחי העמודים שהמערכת מחוללת, לפי שפת המסמך.
+ * נפרד משפת הממשק: זהו הטקסט שיודפס בקובץ הסופי.
+ */
+export const DOC_STRINGS = {
+  he: {
+    annex: 'נספח',
+    toc: 'תוכן עניינים',
+    colLabel: 'סימון',
+    colTitle: 'שם הנספח',
+    colPage: 'עמוד',
+    pageShort: "עמ'",
+    pageFull: 'עמוד',
+  },
+  ar: {
+    annex: 'ملحق',
+    toc: 'فهرس المحتويات',
+    colLabel: 'الرمز',
+    colTitle: 'اسم الملحق',
+    colPage: 'صفحة',
+    pageShort: 'ص.',
+    pageFull: 'صفحة',
+  },
+  en: {
+    annex: 'Annex',
+    toc: 'Table of contents',
+    colLabel: 'Label',
+    colTitle: 'Annex name',
+    colPage: 'Page',
+    pageShort: 'p.',
+    pageFull: 'Page',
+  },
+} as const;
+
+export type DocLanguage = keyof typeof DOC_STRINGS;
+
+export const docStrings = (language: string): (typeof DOC_STRINGS)[DocLanguage] =>
+  DOC_STRINGS[(language as DocLanguage) in DOC_STRINGS ? (language as DocLanguage) : 'he'];
+
+export function pageLabel(
+  n: number,
+  style: PageLabelStyle,
+  language: string = 'he'
+): string {
+  const s = docStrings(language);
   switch (style) {
     case 'short':
-      return `עמ' ${n}`;
+      return `${s.pageShort} ${n}`;
     case 'full':
-      return `עמוד ${n}`;
+      return `${s.pageFull} ${n}`;
     case 'dashes':
       return `- ${n} -`;
     default:

@@ -1,10 +1,10 @@
 import { rgb, type PDFDocument, type PDFPage } from 'pdf-lib';
 import { wrapText } from '../bidi';
-import { pageLabel } from '../labels';
+import { docStrings, pageLabel } from '../labels';
 import type { EmbeddedFonts } from '../fonts';
 import type { PleadingPackage } from '../types';
 import { A4 } from './geometry';
-import { drawText, type Align } from './text';
+import { drawText, measure as measureText, type Align, type FontLike } from './text';
 
 /**
  * יצירת העמודים שהמערכת מחוללת בעצמה: תוכן העניינים ודפי ההסבר.
@@ -25,7 +25,15 @@ const GRID = rgb(0.35, 0.35, 0.35);
 function drawRtl(
   page: PDFPage,
   text: string,
-  opts: { x: number; y: number; size: number; font: any; color?: any; align?: Align }
+  opts: {
+    x: number;
+    y: number;
+    size: number;
+    font: FontLike;
+    color?: any;
+    align?: Align;
+    base?: 'rtl' | 'ltr';
+  }
 ) {
   return drawText(page, text, {
     vx: opts.x,
@@ -34,6 +42,7 @@ function drawRtl(
     font: opts.font,
     color: opts.color ?? BLACK,
     align: opts.align ?? 'right',
+    base: opts.base,
   });
 }
 
@@ -83,7 +92,7 @@ const titleBlockHeight = () => TOC.titleSize * 2.2;
  * המעברים ייתנו בדיוק את אותה תוצאה.
  */
 export function planToc(entries: TocEntry[], fonts: EmbeddedFonts): TocPlan {
-  const measure = (s: string) => fonts.regular.widthOfTextAtSize(s, TOC.rowSize);
+  const measure = (s: string) => measureText(s, fonts.regular, TOC.rowSize);
   const maxTitleWidth = titleColWidth() - TOC.cellPadX * 2;
 
   const rows: PlannedRow[] = entries.map((entry) => {
@@ -119,11 +128,13 @@ export function drawToc(
 ): PDFPage[] {
   const created: PDFPage[] = [];
   const titleW = titleColWidth();
+  const words = docStrings(pkg.language);
+  const base = pkg.language === 'en' ? 'ltr' : 'rtl';
 
-  // גבולות העמודות במרחב ימין־לשמאל: סימון מימין, שם באמצע, עמוד משמאל
-  const labelX = RIGHT - TOC.labelWidth;
-  const titleX = labelX - titleW;
-  const pageX = LEFT;
+  // סדר העמודות מתהפך לפי כיוון שפת המסמך: הסימון תמיד בצד ההתחלה
+  const labelX = base === 'rtl' ? RIGHT - TOC.labelWidth : LEFT;
+  const pageX = base === 'rtl' ? LEFT : RIGHT - TOC.pageWidth;
+  const titleX = base === 'rtl' ? labelX - titleW : LEFT + TOC.labelWidth;
 
   plan.pages.forEach((rows, pageIndex) => {
     const page = pdf.addPage([A4.width, A4.height]);
@@ -131,12 +142,13 @@ export function drawToc(
     let y = A4.height - MARGIN.top;
 
     if (pageIndex === 0) {
-      drawRtl(page, pkg.toc_title || 'תוכן עניינים', {
+      drawRtl(page, pkg.toc_title || words.toc, {
         x: A4.width / 2,
         y: y - TOC.titleSize,
         size: TOC.titleSize,
         font: fonts.bold,
         align: 'center',
+        base,
       });
       y -= titleBlockHeight();
     }
@@ -144,9 +156,9 @@ export function drawToc(
     // שורת כותרות
     const hH = headerHeight();
     const headers: Array<[number, number, string]> = [
-      [labelX, TOC.labelWidth, 'סימון'],
-      [titleX, titleW, 'שם הנספח'],
-      [pageX, TOC.pageWidth, 'עמוד'],
+      [labelX, TOC.labelWidth, words.colLabel],
+      [titleX, titleW, words.colTitle],
+      [pageX, TOC.pageWidth, words.colPage],
     ];
     for (const [x, width, text] of headers) {
       page.drawRectangle({
@@ -164,6 +176,7 @@ export function drawToc(
         size: TOC.headerSize,
         font: fonts.bold,
         align: 'center',
+        base,
       });
     }
     y -= hH;
@@ -192,6 +205,7 @@ export function drawToc(
         size: TOC.rowSize,
         font: fonts.bold,
         align: 'center',
+        base,
       });
       drawRtl(page, String(row.page), {
         x: pageX + TOC.pageWidth / 2,
@@ -202,11 +216,12 @@ export function drawToc(
       });
       row.lines.forEach((line, i) => {
         drawRtl(page, line, {
-          x: titleX + titleW - TOC.cellPadX,
+          x: base === 'rtl' ? titleX + titleW - TOC.cellPadX : titleX + TOC.cellPadX,
           y: firstBaseline - i * TOC.rowSize * TOC.lineGap,
           size: TOC.rowSize,
           font: fonts.regular,
-          align: 'right',
+          align: base === 'rtl' ? 'right' : 'left',
+          base,
         });
       });
 
@@ -247,13 +262,14 @@ export function drawSeparator(
   const page = pdf.addPage([A4.width, A4.height]);
   const centerX = A4.width / 2;
   const maxWidth = CONTENT_WIDTH - 40;
+  const base = pkg.language === 'en' ? 'ltr' : 'rtl';
 
   const titleLines = wrapText(content.title || '', maxWidth, (s) =>
-    fonts.bold.widthOfTextAtSize(s, SEP.titleSize)
+    measureText(s, fonts.bold, SEP.titleSize)
   );
   const descLines = content.description
     ? wrapText(content.description, maxWidth, (s) =>
-        fonts.regular.widthOfTextAtSize(s, SEP.pageRefSize)
+        measureText(s, fonts.regular, SEP.pageRefSize)
       )
     : [];
 
@@ -266,12 +282,13 @@ export function drawSeparator(
 
   let y = (A4.height + blockHeight) / 2 - SEP.labelSize;
 
-  drawRtl(page, `נספח ${content.label}`, {
+  drawRtl(page, `${docStrings(pkg.language).annex} ${content.label}`, {
     x: centerX,
     y,
     size: SEP.labelSize,
     font: fonts.bold,
     align: 'center',
+    base,
   });
   y -= SEP.labelSize * 0.6 + 36;
 
@@ -282,6 +299,7 @@ export function drawSeparator(
       size: SEP.titleSize,
       font: fonts.bold,
       align: 'center',
+      base,
     });
     y -= SEP.titleSize * SEP.lineGap;
   }
@@ -296,6 +314,7 @@ export function drawSeparator(
         font: fonts.regular,
         align: 'center',
         color: rgb(0.2, 0.2, 0.2),
+        base,
       });
       y -= SEP.pageRefSize * SEP.lineGap;
     }
@@ -303,12 +322,14 @@ export function drawSeparator(
 
   if (content.startPage !== null) {
     y -= 40;
-    drawRtl(page, pageLabel(content.startPage, pkg.page_label_style === 'plain' ? 'short' : pkg.page_label_style), {
+    const style = pkg.page_label_style === 'plain' ? 'short' : pkg.page_label_style;
+    drawRtl(page, pageLabel(content.startPage, style, pkg.language), {
       x: centerX,
       y,
       size: SEP.pageRefSize,
       font: fonts.regular,
       align: 'center',
+      base,
     });
   }
 

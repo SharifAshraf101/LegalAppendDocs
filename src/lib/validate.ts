@@ -2,6 +2,7 @@ import * as storage from './storage';
 import { inspect } from './pdf/source';
 import { isA4 } from './pdf/geometry';
 import { annexLabel } from './labels';
+import { pickFontFor, scriptOf, usesCursiveAttachment } from './fonts';
 import type {
   AnnexFile,
   PackageDocument,
@@ -58,6 +59,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
         code: 'missing_file',
         severity: 'error',
         message: `הקובץ אינו נמצא באחסון: ${file.file_name}`,
+        params: { file: file.file_name },
         target: label,
       });
       continue;
@@ -94,6 +96,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
         code: 'corrupt_file',
         severity: 'error',
         message: `הקובץ פגום ולא ניתן לקריאה: ${err?.message ?? ''}`.trim(),
+        params: { detail: err?.message ?? '' },
         target: label,
       });
     }
@@ -105,6 +108,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
       code: 'mixed_page_sizes',
       severity: 'warning',
       message: `הכרך מכיל עמודים ב-${distinctSizes.size} גדלים שונים.`,
+      params: { n: distinctSizes.size },
       fixable: true,
     });
   }
@@ -113,6 +117,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
       code: 'rotated_pages',
       severity: 'warning',
       message: `${rotatedCount} עמודים מסובבים. התוויות והמספור יוטבעו בהתאם לסיבוב, אך מומלץ ליישר.`,
+      params: { n: rotatedCount },
       fixable: true,
     });
   }
@@ -121,8 +126,41 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
       code: 'not_a4',
       severity: 'warning',
       message: `${nonA4Count} עמודים אינם בגודל A4.`,
+      params: { n: nonA4Count },
       fixable: true,
     });
+  }
+
+  /* ── כיסוי גופנים ── */
+  // כשהגופן הראשי אינו מכסה כתב מסוים, המנוע בוחר לו גופן חלופי.
+  // הבדיקה נכשלת רק כשאין בתיקייה אף גופן לאותו כתב — אז האותיות
+  // היו מצוירות כריבועים ריקים במסמך שנראה תקין.
+  const scriptsInUse = new Set<string>([pkg.language]);
+  for (const bundle of annexes) {
+    for (const text of [bundle.annex.title, bundle.annex.description]) {
+      if (!text?.trim()) continue;
+      const script = scriptOf(text);
+      scriptsInUse.add(script === 'hebrew' ? 'he' : script === 'arabic' ? 'ar' : 'en');
+    }
+  }
+  if (scriptsInUse.has('ar') && (await usesCursiveAttachment(pkg.font_family))) {
+    issues.push({
+      code: 'font_cursive_unsupported',
+      severity: 'warning',
+      message: `הגופן "${pkg.font_family}" מחבר אותיות ערביות באמצעות מיקום, ומנוע ההפקה אינו תומך בכך — האותיות עלולות לצאת מנותקות. מומלץ לבחור גופן אחר.`,
+      params: { font: pkg.font_family },
+    });
+  }
+
+  for (const language of Array.from(scriptsInUse)) {
+    if (!(await pickFontFor(language))) {
+      issues.push({
+        code: 'font_missing_script',
+        severity: 'error',
+        message: `אין בתיקייה public/fonts גופן המכיל אותיות לכתב שבשימוש (${language}). האותיות יופקו כריבועים ריקים.`,
+        params: { font: pkg.font_family, language },
+      });
+    }
   }
 
   /* ── נספחים ── */
@@ -161,6 +199,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
         code: 'annex_title_too_long',
         severity: 'warning',
         message: `שם הנספח ארוך מ-${MAX_TITLE_LENGTH} תווים ועלול להיחתך בתצוגה.`,
+        params: { max: MAX_TITLE_LENGTH },
         target: name,
       });
     }
@@ -172,6 +211,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
         code: 'duplicate_label',
         severity: 'error',
         message: `הסימון "${label}" מופיע ב-${count} נספחים.`,
+        params: { label, n: count },
       });
     }
   }
@@ -193,6 +233,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
           code: 'toc_mismatch',
           severity: 'error',
           message: `${mismatched.length} שורות בתוכן העניינים אינן תואמות למספרי העמודים המחושבים.`,
+          params: { n: mismatched.length },
         });
       }
     }
@@ -223,6 +264,7 @@ export async function validate(input: ValidationInput): Promise<ValidationIssue[
           code: 'pages_without_number',
           severity: 'warning',
           message: `${unnumbered} עמודים ייכללו בכרך ללא מספר מודפס, לפי ההגדרות.`,
+          params: { n: unnumbered },
         });
       }
     }

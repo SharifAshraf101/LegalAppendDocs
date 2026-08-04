@@ -209,7 +209,10 @@ export type IssueSeverity = 'error' | 'warning';
 export interface ValidationIssue {
   code: string;
   severity: IssueSeverity;
+  /** נוסח בעברית, משמש כנפילה כשאין תרגום למפתח issue.<code> */
   message: string;
+  /** ערכים להצבה בתבנית התרגום בצד הלקוח */
+  params?: Record<string, string | number>;
   target?: string;
   fixable?: boolean;
 }

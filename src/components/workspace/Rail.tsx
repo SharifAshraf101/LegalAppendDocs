@@ -1,4 +1,5 @@
 'use client';
+import { useI18n } from '@/lib/i18n';
 import { Folder, Language, Numbering, Plus, Question, Quill, Save } from '../icons';
 
 /** סרגל הפעולות הקבוע בצד ימין של החלון */
@@ -44,30 +45,32 @@ export function Rail({
   onHelp,
   saving,
 }: RailProps) {
+  const { t } = useI18n();
+
   return (
     <nav className="flex w-[58px] shrink-0 flex-col items-center gap-1.5 bg-brand py-3">
-      <RailButton label="הליך חדש" onClick={onNew}>
+      <RailButton label={t('rail.new')} onClick={onNew}>
         <Plus size={22} />
       </RailButton>
-      <RailButton label="פתיחת הליך קיים" onClick={onOpen}>
+      <RailButton label={t('rail.open')} onClick={onOpen}>
         <Folder size={20} />
       </RailButton>
-      <RailButton label="שמירת טיוטה (השינויים נשמרים אוטומטית)" onClick={onSave}>
+      <RailButton label={t('rail.save')} onClick={onSave}>
         <Save size={19} className={saving ? 'animate-pulse' : ''} />
       </RailButton>
 
       <span className="my-1.5 h-px w-6 bg-white/45" />
 
-      <RailButton label="מספור עמודים" onClick={onNumbering}>
+      <RailButton label={t('rail.numbering')} onClick={onNumbering}>
         <Numbering size={22} />
       </RailButton>
-      <RailButton label="גופנים ושפה" onClick={onTypography}>
+      <RailButton label={t('rail.language')} onClick={onTypography}>
         <Language size={22} />
       </RailButton>
 
       <div className="flex-1" />
 
-      <RailButton label="עזרה" onClick={onHelp}>
+      <RailButton label={t('rail.help')} onClick={onHelp}>
         <Question size={22} />
       </RailButton>
       <Quill size={26} className="mt-1 text-white/90" />

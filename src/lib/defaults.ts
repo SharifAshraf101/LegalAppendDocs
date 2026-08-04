@@ -5,7 +5,8 @@ import type { PleadingPackage, StampSettings } from './types';
 export const DEFAULT_STAMP: StampSettings = {
   position: 'left-top',
   scope: 'first',
-  template: 'נספח {label}',
+  // ריק = נגזר משפת המסמך בזמן ההפקה
+  template: '',
   font_size: 14,
   margin: 24,
   background: true,
@@ -35,7 +36,8 @@ export function newPackage(overrides: Partial<PleadingPackage> = {}): PleadingPa
     separator_enabled: true,
     stamp_enabled: true,
     toc_target: 'annex_first_page',
-    toc_title: 'תוכן עניינים',
+    // ריק = נגזר משפת המסמך בזמן ההפקה
+    toc_title: '',
     annex_label_style: 'number',
 
     numbering_enabled: true,

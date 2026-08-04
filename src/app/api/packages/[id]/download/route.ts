@@ -1,4 +1,4 @@
-import { getPackage } from '@/lib/repo';
+import { getBundle, outputName } from '@/lib/repo';
 import * as storage from '@/lib/storage';
 import { handler, fail, notFound } from '@/lib/api';
 
@@ -9,12 +9,13 @@ type Params = { params: { id: string } };
 
 /** הורדת הכרך הסופי שהופק לאחרונה */
 export const GET = handler(async (_req: Request, { params }: Params) => {
-  const pkg = await getPackage(params.id);
-  if (!pkg) return notFound('החבילה');
-  if (!pkg.final_pdf_url) return fail('טרם הופק כרך סופי לחבילה זו.', 409);
+  const bundle = await getBundle(params.id);
+  if (!bundle) return notFound('החבילה');
+  if (!bundle.pkg.final_pdf_url) return fail('טרם הופק כרך סופי לחבילה זו.', 409);
 
-  const bytes = await storage.load(pkg.final_pdf_url);
-  const name = `${pkg.title || 'כרך'}.pdf`;
+  const bytes = await storage.load(bundle.pkg.final_pdf_url);
+  // שם הקובץ נגזר מהמסמך הראשון בחלק הראשי
+  const name = `${outputName(bundle.pkg, bundle.documents)}.pdf`;
 
   return new Response(bytes as any, {
     headers: {

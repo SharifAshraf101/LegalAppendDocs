@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { formatBytes } from '@/lib/labels';
 import type { PackageDocument, PackageLayout } from '@/lib/types';
 import { useDragReorder } from '@/lib/client/useDragReorder';
+import { useI18n, type MessageKey } from '@/lib/i18n';
 import { Eye, Grip, Trash } from '../icons';
 import { DropZone } from './DropZone';
 
@@ -11,11 +12,11 @@ import { DropZone } from './DropZone';
  * השייך לחלק הראשי. הסדר בטבלה הוא סדר העמודים בכרך.
  */
 
-const ROLES: Array<{ value: PackageDocument['document_role']; label: string }> = [
-  { value: 'pleading', label: 'כתב טענות' },
-  { value: 'affidavit', label: 'תצהיר' },
-  { value: 'power_of_attorney', label: 'ייפוי כוח' },
-  { value: 'other_main_document', label: 'מסמך נוסף' },
+const ROLES: Array<PackageDocument['document_role']> = [
+  'pleading',
+  'affidavit',
+  'power_of_attorney',
+  'other_main_document',
 ];
 
 const GRID =
@@ -24,7 +25,6 @@ const GRID =
 interface Props {
   documents: PackageDocument[];
   layout: PackageLayout | null;
-  filter: string;
   busy: boolean;
   onUpload: (files: File[]) => void;
   onReorder: (order: string[]) => void;
@@ -35,23 +35,18 @@ interface Props {
 export function MainDocumentsPanel({
   documents,
   layout,
-  filter,
   busy,
   onUpload,
   onReorder,
   onPatch,
   onDelete,
 }: Props) {
+  const { t } = useI18n();
   const { rowProps } = useDragReorder(
     documents.map((d) => d.id),
     onReorder
   );
   const [editing, setEditing] = useState<Record<string, string>>({});
-
-  const term = filter.trim().toLowerCase();
-  const visible = term
-    ? documents.filter((d) => `${d.title} ${d.file_name}`.toLowerCase().includes(term))
-    : documents;
 
   const rangeOf = (id: string) => {
     const entry = layout?.documents.find((d) => d.document_id === id);
@@ -67,18 +62,18 @@ export function MainDocumentsPanel({
         className={`${GRID} border-b border-line px-3 py-2.5 text-[12px] font-semibold text-ink-muted`}
       >
         <span />
-        <span className="text-ink">מסמכים</span>
-        <span>סוג</span>
-        <span>מס׳ עמודים</span>
-        <span>טווח עמודים</span>
-        <span>גודל</span>
+        <span className="text-ink">{t('table.documents')}</span>
+        <span>{t('table.type')}</span>
+        <span>{t('table.pages')}</span>
+        <span>{t('table.range')}</span>
+        <span>{t('table.size')}</span>
         <span />
       </div>
 
       <DropZone onFiles={onUpload} busy={busy} empty={documents.length === 0}>
-        {visible.length > 0 && (
+        {documents.length > 0 && (
           <ul className="divide-y divide-line/70">
-            {visible.map((doc) => {
+            {documents.map((doc) => {
               const drag = rowProps(doc.id);
               return (
                 <li
@@ -86,7 +81,7 @@ export function MainDocumentsPanel({
                   {...drag}
                   className={`${GRID} group px-3 py-2 text-[13px] hover:bg-slate-50/80 ${drag.className}`}
                 >
-                  <span className="cursor-grab text-ink-faint active:cursor-grabbing" title="גרור לשינוי הסדר">
+                  <span className="cursor-grab text-ink-faint active:cursor-grabbing" title={t('table.dragHint')}>
                     <Grip size={15} />
                   </span>
 
@@ -114,9 +109,9 @@ export function MainDocumentsPanel({
                     className="h-7 rounded border border-transparent bg-transparent px-1 text-[12px] text-ink-muted
                                outline-none hover:border-line focus:border-brand focus:bg-white"
                   >
-                    {ROLES.map((r) => (
-                      <option key={r.value} value={r.value}>
-                        {r.label}
+                    {ROLES.map((role) => (
+                      <option key={role} value={role}>
+                        {t(`role.${role}` as MessageKey)}
                       </option>
                     ))}
                   </select>
@@ -130,14 +125,14 @@ export function MainDocumentsPanel({
                       href={`/api/files/${doc.file_url}`}
                       target="_blank"
                       rel="noreferrer"
-                      title="פתח את הקובץ"
+                      title={t('table.openFile')}
                       className="rounded p-1.5 text-ink-muted hover:bg-black/5 hover:text-ink"
                     >
                       <Eye size={15} />
                     </a>
                     <button
                       onClick={() => onDelete(doc.id)}
-                      title="הסר"
+                      title={t('table.remove')}
                       className="rounded p-1.5 text-ink-muted hover:bg-rose-50 hover:text-rose-600"
                     >
                       <Trash size={15} />
@@ -149,17 +144,17 @@ export function MainDocumentsPanel({
           </ul>
         )}
 
-        {documents.length > 0 && visible.length === 0 && (
-          <p className="py-10 text-center text-[13px] text-ink-muted">אין מסמך התואם לחיפוש</p>
-        )}
       </DropZone>
 
       {documents.length > 0 && (
         <div className="flex items-center justify-between border-t border-line px-3 py-1.5 text-[12px] text-ink-muted">
           <span>
-            {documents.length} מסמכים · {documents.reduce((s, d) => s + d.page_count, 0)} עמודים
+            {t('table.docSummary', {
+              n: documents.length,
+              p: documents.reduce((sum, d) => sum + d.page_count, 0),
+            })}
           </span>
-          <span>גרירת שורה משנה את סדר העמודים בכרך</span>
+          <span>{t('table.docFooterHint')}</span>
         </div>
       )}
     </section>

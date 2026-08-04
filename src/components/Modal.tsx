@@ -1,5 +1,6 @@
 'use client';
 import { useEffect } from 'react';
+import { useI18n } from '@/lib/i18n';
 import { X } from './icons';
 
 /** מעטפת אחידה לכל הדיאלוגים */
@@ -18,6 +19,8 @@ export function Modal({
   footer?: React.ReactNode;
   width?: string;
 }) {
+  const { t } = useI18n();
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -47,7 +50,7 @@ export function Modal({
           <button
             onClick={onClose}
             className="rounded p-1.5 text-ink-muted hover:bg-black/5 hover:text-ink"
-            aria-label="סגור"
+            aria-label={t('common.close')}
           >
             <X size={17} />
           </button>
