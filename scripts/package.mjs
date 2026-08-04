@@ -63,16 +63,22 @@ await fs.cp(path.join(root, '.next', 'static'), path.join(OUT, '.next', 'static'
 await fs.cp(path.join(root, 'public'), path.join(OUT, 'public'), { recursive: true });
 await fs.cp(path.join(root, 'scripts', 'launch.mjs'), path.join(OUT, 'launch.mjs'));
 
+/**
+ * שם הקובץ באנגלית בכוונה: שמות בעברית נשברים בכלי כיווץ, בהעברה
+ * דרך רשת ובשורת הפקודה. גם תוכן ה-bat נשאר ASCII — cmd קורא את הקובץ
+ * לפי דף הקוד הפעיל, וטקסט עברי בתוכו מוצג כג׳יבריש. ההסבר בעברית
+ * מודפס על ידי launch.mjs, ש-Node מוציא כ-UTF-8 אחרי chcp.
+ */
 const launcher = `@echo off
 chcp 65001 >nul
-title מערכת ניהול נספחים
+title Annexes
 cd /d "%~dp0"
 
 where node >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo   Node.js אינו מותקן במחשב הזה.
-  echo   יש להתקין מ- https://nodejs.org  ^(גרסה 18 ומעלה^) ולהריץ שוב.
+  echo   Node.js is not installed on this computer.
+  echo   Install it from https://nodejs.org and run this again.
   echo.
   pause
   exit /b 1
@@ -81,13 +87,13 @@ if errorlevel 1 (
 node launch.mjs
 pause
 `;
-await fs.writeFile(path.join(OUT, 'הפעלה.bat'), launcher, 'utf8');
+await fs.writeFile(path.join(OUT, 'Start.bat'), launcher, 'ascii');
 
 const readme = `מערכת ניהול נספחים — הפעלה
 ============================
 
 1. התקן Node.js מ- https://nodejs.org (גרסה 18 ומעלה). התקנה חד־פעמית.
-2. לחץ פעמיים על "הפעלה.bat".
+2. לחץ פעמיים על Start.bat
 3. הדפדפן ייפתח אוטומטית.
 
 הנתונים והקבצים נשמרים בתיקייה .data שנוצרת כאן.
@@ -95,7 +101,8 @@ const readme = `מערכת ניהול נספחים — הפעלה
 
 לסגירה: סגור את חלון השחור, או Ctrl+C בתוכו.
 `;
-await fs.writeFile(path.join(OUT, 'קרא אותי.txt'), readme, 'utf8');
+// BOM כדי ש-Notepad יציג את העברית נכון
+await fs.writeFile(path.join(OUT, 'README.txt'), '﻿' + readme, 'utf8');
 
 async function sizeOf(dir) {
   let total = 0;
@@ -115,4 +122,4 @@ if (await exists(path.join(OUT, '.data'))) {
 
 console.log(`\nמוכן: ${OUT}`);
 console.log(`גודל: ${(await sizeOf(OUT) / 1024 / 1024).toFixed(0)} MB`);
-console.log('העתק את התיקייה למחשב היעד והפעל את "הפעלה.bat".');
+console.log('העתק את התיקייה למחשב היעד והפעל את Start.bat');
