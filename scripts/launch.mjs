@@ -117,6 +117,7 @@ function openAppWindow(url) {
       // תוספים שמותקנים במחשב פותחים חלון דפדפן רגיל משלהם, שמשאיר את
       // התהליך חי אחרי סגירת חלון האפליקציה — והשרת לא היה נסגר
       '--disable-extensions',
+      '--disable-features=Translate',
       '--window-size=1440,900',
     ],
     { stdio: 'ignore' }
@@ -152,7 +153,7 @@ function build(log) {
     const child = spawn(process.execPath, [nextBin, 'build'], {
       cwd: root,
       stdio: ['ignore', log, log],
-      env: { ...process.env, NEXT_DIST_DIR: DIST_DIR, NODE_ENV: 'production' },
+      env: { ...process.env, NEXT_DIST_DIR: DIST_DIR, NEXT_NO_STANDALONE: '1', NODE_ENV: 'production' },
       windowsHide: true,
     });
     child.once('exit', (code) => resolve(code === 0));
@@ -237,6 +238,7 @@ async function runWindowed() {
       HOSTNAME: '127.0.0.1',
       NODE_ENV: 'production',
       NEXT_DIST_DIR: DIST_DIR,
+      NEXT_NO_STANDALONE: '1',
     },
     windowsHide: true,
   });

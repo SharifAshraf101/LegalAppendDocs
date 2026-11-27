@@ -32,8 +32,10 @@ const applyStoredLocale = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl">
+    <html lang="he" dir="rtl" translate="no">
       <head>
+        {/* הממשק כבר מתורגם בעצמו; בלי זה הדפדפן מציע לתרגם את הדף מעברית */}
+        <meta name="google" content="notranslate" />
         <script dangerouslySetInnerHTML={{ __html: applyStoredLocale }} />
       </head>
       <body>

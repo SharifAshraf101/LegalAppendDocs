@@ -1,60 +1,69 @@
-# Creates the app icon and a desktop shortcut that opens the app as a
-# standalone window. Run again if the project folder is moved.
+# Builds the app icon (scripts/app.ico) from scripts/app-icon.png and creates a
+# desktop shortcut that opens the app as a standalone window. Run again after
+# replacing app-icon.png, or if the project folder is moved.
 # ASCII only: Windows PowerShell 5.1 misreads UTF-8 scripts without a BOM.
+param([string]$Desktop = [Environment]::GetFolderPath('Desktop'))
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
-$root = Split-Path -Parent $PSScriptRoot
+# In the packaged folder this script sits in the root, next to server.js;
+# in the project it sits in scripts/, one level below the root.
+$root = if (Test-Path (Join-Path $PSScriptRoot 'server.js')) { $PSScriptRoot } else { Split-Path -Parent $PSScriptRoot }
 $ico = Join-Path $PSScriptRoot 'app.ico'
+$picture = Join-Path $PSScriptRoot 'app-icon.png'
 
-# --- icon: blue rounded tile with a white page and an annex tab ---
-$size = 256
-$bmp = New-Object System.Drawing.Bitmap $size, $size
-$g = [System.Drawing.Graphics]::FromImage($bmp)
-$g.SmoothingMode = 'AntiAlias'
-$g.Clear([System.Drawing.Color]::Transparent)
+# The packaged folder ships a ready app.ico and no source picture
+if (Test-Path $picture) {
+$source = [System.Drawing.Bitmap]::FromFile($picture)
 
-function New-RoundedRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
-  $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-  $d = $r * 2
-  $p.AddArc($x, $y, $d, $d, 180, 90)
-  $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-  $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-  $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-  $p.CloseFigure()
-  return $p
+# --- trim the transparent margin so the picture fills the icon ---
+$step = 4
+$minX = $source.Width; $minY = $source.Height; $maxX = 0; $maxY = 0
+for ($y = 0; $y -lt $source.Height; $y += $step) {
+  for ($x = 0; $x -lt $source.Width; $x += $step) {
+    if ($source.GetPixel($x, $y).A -gt 16) {
+      if ($x -lt $minX) { $minX = $x }; if ($x -gt $maxX) { $maxX = $x }
+      if ($y -lt $minY) { $minY = $y }; if ($y -gt $maxY) { $maxY = $y }
+    }
+  }
 }
+$w = $maxX - $minX + $step; $h = $maxY - $minY + $step
+$side = [Math]::Max($w, $h)
 
-$blue = [System.Drawing.Color]::FromArgb(37, 99, 235)
-$white = [System.Drawing.Brushes]::White
-$g.FillPath((New-Object System.Drawing.SolidBrush $blue), (New-RoundedRect 8 8 240 240 52))
-$g.FillPath($white, (New-RoundedRect 66 44 112 168 12))
+# --- one PNG per size, packed into a single .ico ---
+$sizes = 256, 128, 64, 48, 32, 24, 16
+$images = foreach ($size in $sizes) {
+  $bmp = New-Object System.Drawing.Bitmap $size, $size
+  $g = [System.Drawing.Graphics]::FromImage($bmp)
+  $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $g.SmoothingMode = 'HighQuality'
+  $scale = $size / $side
+  $dest = New-Object System.Drawing.RectangleF (($side - $w) / 2 * $scale), (($side - $h) / 2 * $scale), ($w * $scale), ($h * $scale)
+  $from = New-Object System.Drawing.RectangleF $minX, $minY, $w, $h
+  $g.DrawImage($source, $dest, $from, [System.Drawing.GraphicsUnit]::Pixel)
+  $g.Dispose()
+  $png = New-Object System.IO.MemoryStream
+  $bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
+  , $png.ToArray()
+}
+$source.Dispose()
 
-$line = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(147, 178, 245))
-foreach ($y in 76, 104, 132, 160) { $g.FillPath($line, (New-RoundedRect 84 $y 76 10 5)) }
-
-# annex tab on the page edge
-$tab = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(251, 191, 36))
-$g.FillPath($tab, (New-RoundedRect 166 92 46 40 9))
-$g.Dispose()
-
-# .ico container holding one PNG image
-$png = New-Object System.IO.MemoryStream
-$bmp.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
-$bmp.Dispose()
-$bytes = $png.ToArray()
 $out = New-Object System.IO.BinaryWriter ([System.IO.File]::Create($ico))
-$out.Write([uint16]0); $out.Write([uint16]1); $out.Write([uint16]1)
-$out.Write([byte]0); $out.Write([byte]0); $out.Write([byte]0); $out.Write([byte]0)
-$out.Write([uint16]1); $out.Write([uint16]32)
-$out.Write([uint32]$bytes.Length); $out.Write([uint32]22)
-$out.Write($bytes)
+$out.Write([uint16]0); $out.Write([uint16]1); $out.Write([uint16]$sizes.Count)
+$offset = 6 + 16 * $sizes.Count
+for ($i = 0; $i -lt $sizes.Count; $i++) {
+  $dim = [byte]($sizes[$i] % 256)   # 256 is stored as 0
+  $out.Write($dim); $out.Write($dim); $out.Write([byte]0); $out.Write([byte]0)
+  $out.Write([uint16]1); $out.Write([uint16]32)
+  $out.Write([uint32]$images[$i].Length); $out.Write([uint32]$offset)
+  $offset += $images[$i].Length
+}
+foreach ($image in $images) { $out.Write([byte[]]$image) }
 $out.Close()
+}
 
 # --- shortcut; the name is the Hebrew word for "annexes" ---
 $name = -join ([char[]](0x05E0, 0x05E1, 0x05E4, 0x05D7, 0x05D9, 0x05DD))
-$desktop = [Environment]::GetFolderPath('Desktop')
-$lnk = Join-Path $desktop "$name.lnk"
+$lnk = Join-Path $Desktop "$name.lnk"
 
 $shell = New-Object -ComObject WScript.Shell
 $s = $shell.CreateShortcut($lnk)
