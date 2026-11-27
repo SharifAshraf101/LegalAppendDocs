@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type UploadOutcome, type ValidationReport } from '@/lib/client/api';
+import { apiFetch, openApiUrl } from '@/lib/client/transport';
 import { useI18n } from '@/lib/i18n';
 import { MAX_ANNEXES } from '@/lib/limits';
 import type { AnnexView, PackageLayout, PackageState, PleadingPackage } from '@/lib/types';
@@ -115,7 +116,7 @@ export function Workspace() {
     // מגיעים לכאן רק אם המשתמש אישר את הסגירה
     const wipe = () => {
       window.localStorage.setItem(RESET_KEY, packageId);
-      void fetch(`/api/packages/${packageId}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+      void apiFetch(`/api/packages/${packageId}`, { method: 'DELETE', keepalive: true }).catch(() => {});
     };
 
     window.addEventListener('beforeunload', warn);
@@ -281,7 +282,7 @@ export function Workspace() {
       setLayout(result.layout);
       setDialog({ kind: 'none' });
       await refresh(false);
-      window.open(result.download_url, '_blank');
+      await openApiUrl(result.download_url, result.file_name).catch((err) => toast.error(err.message));
     } catch (err: any) {
       setProgress(0);
       setNote(null);
@@ -314,7 +315,7 @@ export function Workspace() {
     setPreviewing(true);
     setNote(t('progress.preview'));
     try {
-      const res = await fetch(`/api/packages/${packageId}/preview`);
+      const res = await apiFetch(`/api/packages/${packageId}/preview`);
       if (!res.ok) {
         const body = await res.json().catch(() => null);
         throw new Error(body?.error ?? t('toast.previewFailed'));
@@ -499,7 +500,9 @@ export function Workspace() {
         onCalculate={() => void refreshLayout(pkg.id)}
         onPreview={preview}
         onGenerate={openPreflight}
-        onDownload={() => window.open(`/api/packages/${pkg.id}/download`, '_blank')}
+        onDownload={() =>
+          void openApiUrl(`/api/packages/${pkg.id}/download`).catch((err) => toast.error(err.message))
+        }
       />
 
       {/* ── דיאלוגים ── */}

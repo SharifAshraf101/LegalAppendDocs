@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { formatBytes } from '@/lib/labels';
 import type { PackageDocument, PackageLayout } from '@/lib/types';
+import { viewInTab } from '@/lib/client/transport';
 import { useDragReorder } from '@/lib/client/useDragReorder';
 import { useI18n, type MessageKey } from '@/lib/i18n';
 import { Eye, Grip, Trash } from '../icons';
@@ -123,6 +124,7 @@ export function MainDocumentsPanel({
                   <span className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                     <a
                       href={`/api/files/${doc.file_url}`}
+                      onClick={viewInTab(`/api/files/${doc.file_url}`, doc.file_name)}
                       target="_blank"
                       rel="noreferrer"
                       title={t('table.openFile')}

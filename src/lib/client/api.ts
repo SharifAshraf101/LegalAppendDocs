@@ -1,3 +1,4 @@
+import { apiFetch } from './transport';
 import type {
   GenerationJob,
   PackageLayout,
@@ -11,7 +12,7 @@ import type {
  */
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const res = await apiFetch(url, init);
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
   if (!res.ok) {

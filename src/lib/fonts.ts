@@ -1,5 +1,4 @@
-import { promises as fs } from 'fs';
-import path from 'path';
+import { listFontFiles, readFontFile as readFontBytes } from './fonts-io';
 import fontkit from '@pdf-lib/fontkit';
 import type { PDFDocument, PDFFont } from 'pdf-lib';
 
@@ -11,8 +10,6 @@ import type { PDFDocument, PDFFont } from 'pdf-lib';
  * הרישיון שלו אינו מתיר בהכרח העתקה לשרת או הטמעה. משרד שברשותו רישיון
  * מתאים יכול להעתיק קובץ TTF לתיקיית public/fonts והוא יופיע ברשימה.
  */
-
-const FONTS_DIR = path.join(process.cwd(), 'public', 'fonts');
 
 export const DEFAULT_FONT = 'DavidLibre';
 
@@ -28,12 +25,7 @@ let catalogCache: FontFace[] | null = null;
 /** סורק את תיקיית הגופנים ומקבץ קבצים למשפחות לפי שם */
 export async function catalog(): Promise<FontFace[]> {
   if (catalogCache) return catalogCache;
-  let entries: string[] = [];
-  try {
-    entries = await fs.readdir(FONTS_DIR);
-  } catch {
-    entries = [];
-  }
+  const entries = await listFontFiles();
   const files = entries.filter((f) => /\.(ttf|otf)$/i.test(f));
   const families = new Map<string, FontFace>();
 
@@ -57,12 +49,12 @@ export async function catalog(): Promise<FontFace[]> {
   return catalogCache;
 }
 
-const fileCache = new Map<string, Buffer>();
+const fileCache = new Map<string, Uint8Array>();
 
-async function readFontFile(file: string): Promise<Buffer> {
+async function readFontFile(file: string): Promise<Uint8Array> {
   const cached = fileCache.get(file);
   if (cached) return cached;
-  const buf = await fs.readFile(path.join(FONTS_DIR, file));
+  const buf = await readFontBytes(file);
   fileCache.set(file, buf);
   return buf;
 }

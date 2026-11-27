@@ -22,12 +22,39 @@ const applyStoredLocale = `
 (function () {
   try {
     var l = localStorage.getItem('annexes.locale');
+    // נפתח מתוך מערכת אחרת שכבר בחרה שפה (?lang=ar): היא ברירת המחדל
+    // כל עוד המשתמש לא בחר שפה כאן בעצמו
+    if (!l) {
+      var q = new URLSearchParams(location.search).get('lang');
+      if (q === 'he' || q === 'ar' || q === 'en') {
+        l = q;
+        localStorage.setItem('annexes.locale', q);
+      }
+    }
     if (l === 'he' || l === 'ar' || l === 'en') {
       document.documentElement.lang = l;
       document.documentElement.dir = l === 'en' ? 'ltr' : 'rtl';
     }
   } catch (e) {}
 })();
+`;
+
+const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+/** גופן העמודים המופקים, נטען מקומית כדי שהתצוגה תשקף את קובץ ה-PDF */
+const fontFaces = `
+@font-face {
+  font-family: 'David Libre';
+  src: url('${BASE}/fonts/DavidLibre-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'David Libre';
+  src: url('${BASE}/fonts/DavidLibre-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
 `;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -37,6 +64,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* הממשק כבר מתורגם בעצמו; בלי זה הדפדפן מציע לתרגם את הדף מעברית */}
         <meta name="google" content="notranslate" />
         <script dangerouslySetInnerHTML={{ __html: applyStoredLocale }} />
+        <style dangerouslySetInnerHTML={{ __html: fontFaces }} />
       </head>
       <body>
         <I18nProvider>

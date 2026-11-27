@@ -1,4 +1,5 @@
 'use client';
+import { WEB } from '@/lib/client/transport';
 import { useI18n } from '@/lib/i18n';
 import { Maximize, Minimize, Quill, X } from '../icons';
 import { useToast } from '../Toasts';
@@ -8,7 +9,8 @@ import { useToast } from '../Toasts';
  * בעברית ובערבית, משמאל באנגלית — וכפתורי החלון בקצה הנגדי.
  *
  * בהרצה כאפליקציית שולחן עבודה או כחלון עצמאי הכפתורים פועלים;
- * בלשונית דפדפן רגילה הסגירה חסומה על ידי הדפדפן.
+ * בלשונית דפדפן רגילה הסגירה חסומה על ידי הדפדפן. בגרסת הדפדפן המערכת
+ * מוצגת בתוך מערכת אחרת, שאינה חלון משלה, ולכן הכפתורים אינם מוצגים.
  */
 export function TitleBar({
   subtitle,
@@ -54,6 +56,7 @@ export function TitleBar({
         )}
       </div>
 
+      {!WEB && (
       <div className="flex items-center gap-1">
         <button
           onClick={exitFullscreen}
@@ -73,6 +76,7 @@ export function TitleBar({
           <X size={15} />
         </button>
       </div>
+      )}
     </header>
   );
 }

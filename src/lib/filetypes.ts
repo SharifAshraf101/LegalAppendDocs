@@ -39,5 +39,15 @@ export function kindOf(fileName: string): SourceKind {
   return BY_EXTENSION.get(extensionOf(fileName)) ?? 'unsupported';
 }
 
+/**
+ * בגרסת הדפדפן אין תוכנות המרה (Office, הדפסה ל-PDF), ולכן חלון בחירת
+ * הקבצים מציע רק את מה שניתן לקלוט שם: PDF ותמונות שהדפדפן מפענח.
+ */
+const WEB_EXTENSIONS = [...KINDS.pdf, ...KINDS.image, 'gif', 'bmp', 'webp', 'ico'];
+
 /** ערך ל-accept של שדה בחירת קבצים */
-export const ACCEPT = [...BY_EXTENSION.keys()].map((ext) => `.${ext}`).join(',');
+export const ACCEPT = (
+  process.env.NEXT_PUBLIC_ANNEX_WEB === '1' ? WEB_EXTENSIONS : [...BY_EXTENSION.keys()]
+)
+  .map((ext) => `.${ext}`)
+  .join(',');

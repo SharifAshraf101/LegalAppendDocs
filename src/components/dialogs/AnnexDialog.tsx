@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { formatBytes } from '@/lib/labels';
 import { useI18n } from '@/lib/i18n';
+import { viewInTab } from '@/lib/client/transport';
 import type { AnnexView, StampPosition, StampScope } from '@/lib/types';
 import { CheckRow, Field, Modal } from '../Modal';
 import { AddFilesButton } from '../workspace/DropZone';
@@ -168,6 +169,7 @@ export function AnnexDialog({
                     </span>
                     <a
                       href={`/api/files/${file.file_url}`}
+                      onClick={viewInTab(`/api/files/${file.file_url}`, file.file_name)}
                       target="_blank"
                       rel="noreferrer"
                       className="min-w-0 flex-1 truncate hover:text-brand hover:underline"
