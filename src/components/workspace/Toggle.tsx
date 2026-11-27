@@ -26,7 +26,7 @@ export function Toggle({
     >
       <span className={checked ? '' : 'text-ink-muted'}>{label}</span>
       <span
-        className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border transition-colors ${
+        className={`toggle-box flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full border transition-colors ${
           checked
             ? 'border-ink bg-ink text-white'
             : 'border-ink-faint bg-white text-transparent group-hover:border-ink-muted'

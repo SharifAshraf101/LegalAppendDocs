@@ -9,17 +9,19 @@ module.exports = {
         ui: ['Segoe UI', 'Assistant', 'Arial', 'sans-serif'],
       },
       colors: {
+        // הערכים עצמם מוגדרים כמשתני CSS ב-globals.css, כדי שערכת צבעים
+        // (למשל זו של מערכת ניהול המשרד) תוכל להחליף אותם בלי לגעת ברכיבים
         brand: {
-          DEFAULT: '#2B5CE6',
-          hover: '#2450CC',
-          soft: '#EAF0FE',
+          DEFAULT: 'rgb(var(--c-brand) / <alpha-value>)',
+          hover: 'rgb(var(--c-brand-hover) / <alpha-value>)',
+          soft: 'rgb(var(--c-brand-soft) / <alpha-value>)',
         },
-        canvas: '#EFF2F7',
-        line: '#E2E7EF',
+        canvas: 'rgb(var(--c-canvas) / <alpha-value>)',
+        line: 'rgb(var(--c-line) / <alpha-value>)',
         ink: {
-          DEFAULT: '#1B1F27',
-          muted: '#8A94A6',
-          faint: '#B4BCC9',
+          DEFAULT: 'rgb(var(--c-ink) / <alpha-value>)',
+          muted: 'rgb(var(--c-ink-muted) / <alpha-value>)',
+          faint: 'rgb(var(--c-ink-faint) / <alpha-value>)',
         },
       },
       boxShadow: {

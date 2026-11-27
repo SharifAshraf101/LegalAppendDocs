@@ -59,7 +59,13 @@ const fontFaces = `
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="he" dir="rtl" translate="no">
+    <html
+      lang="he"
+      dir="rtl"
+      translate="no"
+      // גרסת הדפדפן מוצגת בתוך מערכת ניהול המשרד, ולובשת את המראה שלה
+      className={process.env.NEXT_PUBLIC_ANNEX_WEB === '1' ? 'theme-office' : undefined}
+    >
       <head>
         {/* הממשק כבר מתורגם בעצמו; בלי זה הדפדפן מציע לתרגם את הדף מעברית */}
         <meta name="google" content="notranslate" />

@@ -39,10 +39,10 @@ export function TitleBar({
   };
 
   return (
-    <header className="flex h-9 shrink-0 items-center justify-between border-b border-line bg-white/70 pe-1 ps-3">
+    <header className="titlebar flex h-9 shrink-0 items-center justify-between border-b border-line bg-white/70 pe-1 ps-3">
       <div className="flex items-center gap-2">
         <Quill size={17} className="text-brand" />
-        <span className="text-[13px] font-semibold">{t('app.name')}</span>
+        <span className="titlebar-name text-[13px] font-semibold">{t('app.name')}</span>
         {subtitle && (
           <button
             onClick={onSubtitleClick}

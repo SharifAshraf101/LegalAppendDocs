@@ -46,6 +46,7 @@ export const he = {
   /* ── קליטת קבצים ── */
   'drop.title': 'בחר מסמכים או גרור לכאן',
   'drop.hint': 'PDF, Word, Excel, PowerPoint, תמונות, טקסט ו-HTML',
+  'drop.hintWeb': 'קובצי PDF ותמונות',
   'drop.hintAnnex': 'כל קובץ שייגרר ייהפך לנספח נפרד · עד {max} מסמכים',
   'annex.limitReached': 'ניתן לצרף עד {max} מסמכים נלווים. מחק מסמך כדי להוסיף אחר.',
   'annex.limitPartial': 'נוספו {added} מסמכים בלבד; {skipped} לא צורפו בשל המגבלה של {max} מסמכים.',
@@ -342,6 +343,7 @@ export const ar: Messages = {
 
   'drop.title': 'اختر مستندات أو اسحبها إلى هنا',
   'drop.hint': 'PDF، Word، Excel، PowerPoint، صور، نص وHTML',
+  'drop.hintWeb': 'ملفات PDF وصور',
   'drop.hintAnnex': 'كل ملف يُسحب يصبح ملحقًا منفصلًا · حتى {max} مستندات',
   'annex.limitReached': 'يمكن إرفاق {max} مستندات كحد أقصى. احذف مستندًا لإضافة آخر.',
   'annex.limitPartial': 'أُضيف {added} فقط؛ لم يُرفق {skipped} بسبب الحد الأقصى ({max} مستندات).',
@@ -622,6 +624,7 @@ export const en: Messages = {
 
   'drop.title': 'Choose documents or drag them here',
   'drop.hint': 'PDF, Word, Excel, PowerPoint, images, text and HTML',
+  'drop.hintWeb': 'PDF files and images',
   'drop.hintAnnex': 'Each dragged file becomes a separate annex · up to {max} documents',
   'annex.limitReached': 'You can attach up to {max} supporting documents. Delete one to add another.',
   'annex.limitPartial': 'Only {added} added; {skipped} skipped because of the {max}-document limit.',

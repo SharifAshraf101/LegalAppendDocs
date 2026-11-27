@@ -28,7 +28,7 @@ function RailButton({
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="flex h-10 w-10 items-center justify-center rounded-md text-white/95
+      className="rail-btn flex h-10 w-10 items-center justify-center rounded-md text-white/95
                  transition-colors hover:bg-white/20 active:bg-white/30"
     >
       {children}
@@ -48,7 +48,7 @@ export function Rail({
   const { t } = useI18n();
 
   return (
-    <nav className="flex w-[58px] shrink-0 flex-col items-center gap-1.5 bg-brand py-3">
+    <nav className="rail flex w-[58px] shrink-0 flex-col items-center gap-1.5 bg-brand py-3">
       <RailButton label={t('rail.new')} onClick={onNew}>
         <Plus size={22} />
       </RailButton>
@@ -59,7 +59,7 @@ export function Rail({
         <Save size={19} className={saving ? 'animate-pulse' : ''} />
       </RailButton>
 
-      <span className="my-1.5 h-px w-6 bg-white/45" />
+      <span className="rail-divider my-1.5 h-px w-6 bg-white/45" />
 
       <RailButton label={t('rail.numbering')} onClick={onNumbering}>
         <Numbering size={22} />
@@ -73,7 +73,7 @@ export function Rail({
       <RailButton label={t('rail.help')} onClick={onHelp}>
         <Question size={22} />
       </RailButton>
-      <Quill size={26} className="mt-1 text-white/90" />
+      <Quill size={26} className="rail-mark mt-1 text-white/90" />
     </nav>
   );
 }

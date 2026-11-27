@@ -40,9 +40,9 @@ export function BottomBar({
   return (
     <footer className="flex shrink-0 items-center gap-4 px-6 py-3">
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="h-[6px] w-full overflow-hidden rounded-full bg-[#DDE3EC]">
+        <div className="progress-track h-[6px] w-full overflow-hidden rounded-full bg-[#DDE3EC]">
           <div
-            className="h-full rounded-full bg-brand transition-[width] duration-300"
+            className="progress-fill h-full rounded-full bg-brand transition-[width] duration-300"
             style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
           />
         </div>

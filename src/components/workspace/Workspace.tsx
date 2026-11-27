@@ -413,7 +413,7 @@ export function Workspace() {
         <main className="flex min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4">
           {/* ── מסמכים עיקריים ── */}
           <div className="mb-2.5 flex items-center gap-2">
-            <h2 className="text-[15px] font-semibold">{t('section.main')}</h2>
+            <h2 className="section-title text-[15px] font-semibold">{t('section.main')}</h2>
             <AddFilesButton onFiles={uploadMain} disabled={uploadingMain} />
           </div>
 
@@ -429,7 +429,7 @@ export function Workspace() {
 
           {/* ── מסמכים נלווים ── */}
           <div className="mb-2.5 mt-5 flex items-center gap-2">
-            <h2 className="text-[15px] font-semibold">{t('section.annex')}</h2>
+            <h2 className="section-title text-[15px] font-semibold">{t('section.annex')}</h2>
             <AddFilesButton
               onFiles={uploadAnnexes}
               disabled={uploadingAnnex || state.annexes.length >= MAX_ANNEXES}

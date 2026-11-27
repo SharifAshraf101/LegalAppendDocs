@@ -1,8 +1,9 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
+import { WEB } from '@/lib/client/transport';
 import { ACCEPT } from '@/lib/filetypes';
 import { useI18n } from '@/lib/i18n';
-import { Spinner } from '../icons';
+import { Folder, Spinner } from '../icons';
 
 /**
  * אזור קליטת קבצים. משמש גם כמצב הריק של הטבלה וגם כשכבת גרירה
@@ -75,7 +76,7 @@ export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className="flex h-full min-h-[190px] w-full flex-col items-center justify-center gap-2 text-center"
+          className="drop-empty flex h-full min-h-[190px] w-full flex-col items-center justify-center gap-2 text-center"
         >
           {busy ? (
             <>
@@ -84,9 +85,10 @@ export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps
             </>
           ) : (
             <>
-              <span className="text-[20px] text-ink-faint">{t('drop.title')}</span>
-              <span className="text-[13px] text-ink-faint/90">
-                {hint ?? t('drop.hint')}
+              <Folder size={38} className="office-only drop-icon" />
+              <span className="drop-title text-[20px] text-ink-faint">{t('drop.title')}</span>
+              <span className="drop-hint text-[13px] text-ink-faint/90">
+                {hint ?? t(WEB ? 'drop.hintWeb' : 'drop.hint')}
               </span>
             </>
           )}

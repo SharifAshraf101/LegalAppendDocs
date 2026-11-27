@@ -3,6 +3,33 @@
 @tailwind utilities;
 
 @layer base {
+  /* ערכת הצבעים הרגילה (גרסת שולחן העבודה) */
+  :root {
+    --c-brand: 43 92 230;
+    --c-brand-hover: 36 80 204;
+    --c-brand-soft: 234 240 254;
+    --c-canvas: 239 242 247;
+    --c-line: 226 231 239;
+    --c-ink: 27 31 39;
+    --c-ink-muted: 138 148 166;
+    --c-ink-faint: 180 188 201;
+    --c-drop-mark: 43 92 230;
+  }
+
+  /* ערכת "משרד": המראה של מערכת ניהול המשרד, שבתוכה גרסת הדפדפן מוצגת —
+     רקע שמנת, כחול כהה וזהב. מופעלת ב-layout.tsx. */
+  html.theme-office {
+    --c-brand: 11 42 85;
+    --c-brand-hover: 21 59 115;
+    --c-brand-soft: 251 241 211;
+    --c-canvas: 252 248 241;
+    --c-line: 234 223 194;
+    --c-ink: 14 34 68;
+    --c-ink-muted: 111 122 140;
+    --c-ink-faint: 169 176 189;
+    --c-drop-mark: 227 185 60;
+  }
+
   html,
   body {
     height: 100%;
@@ -67,9 +94,132 @@
     @apply opacity-40;
   }
   .row-drop-before {
-    box-shadow: inset 0 2px 0 0 #2b5ce6;
+    box-shadow: inset 0 2px 0 0 rgb(var(--c-drop-mark));
   }
   .row-drop-after {
-    box-shadow: inset 0 -2px 0 0 #2b5ce6;
+    box-shadow: inset 0 -2px 0 0 rgb(var(--c-drop-mark));
   }
+
+  /* רכיבים שמוצגים רק בערכת "משרד" */
+  .office-only {
+    display: none;
+  }
+}
+
+/* ── ערכת "משרד": צורה בלבד. אותם רכיבים ואותן פעולות. ── */
+html.theme-office .office-only {
+  display: block;
+}
+
+/* כפתורים מעוגלים */
+html.theme-office .btn {
+  border-radius: 999px;
+  height: 38px;
+  padding-inline: 18px;
+  font-weight: 700;
+}
+html.theme-office .btn-primary {
+  box-shadow: 0 4px 12px rgba(11, 42, 85, 0.22);
+}
+html.theme-office .btn-primary:disabled {
+  background: #e6e2d8;
+  color: #a9a493;
+  box-shadow: none;
+}
+html.theme-office .btn-outline {
+  border-color: #e6cf8a;
+  background: #fffdf8;
+  box-shadow: 0 2px 8px rgba(11, 42, 85, 0.08);
+}
+html.theme-office .btn-outline:hover {
+  background: #fbf1d3;
+}
+
+/* כרטיסים: פינות רכות ומסגרת זהב */
+html.theme-office .panel {
+  border-radius: 16px;
+  border: 1.5px solid #ead28a;
+  background: #fffdf8;
+  box-shadow: 0 2px 10px rgba(180, 140, 30, 0.08);
+}
+html.theme-office .field {
+  border-radius: 10px;
+}
+
+/* כותרות המקטעים */
+html.theme-office .section-title {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* שורת הכותרת */
+html.theme-office .titlebar {
+  height: 44px;
+  border-bottom-color: #ead28a;
+  background: transparent;
+}
+html.theme-office .titlebar-name {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* סרגל הפעולות: בהיר, עם צלמיות כהות */
+html.theme-office .rail {
+  background: #fffdf8;
+  border-inline-end: 1.5px solid #ead28a;
+}
+html.theme-office .rail-btn {
+  color: rgb(var(--c-ink));
+  border-radius: 12px;
+}
+html.theme-office .rail-btn:hover {
+  background: #fbf1d3;
+}
+html.theme-office .rail-btn:active {
+  background: #f3e2a8;
+}
+html.theme-office .rail-divider {
+  background: #ead28a;
+}
+html.theme-office .rail-mark {
+  color: #e3b93c;
+}
+
+/* אזור הגרירה הריק: מסגרת מקווקוות וצלמית תיקייה */
+html.theme-office .drop-empty {
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  min-height: 166px;
+  margin: 12px;
+  border: 1.5px dashed #c9cdd6;
+  border-radius: 14px;
+  gap: 6px;
+}
+html.theme-office .drop-empty:hover {
+  border-color: #e3b93c;
+  background: #fffaf0;
+}
+html.theme-office .drop-icon {
+  color: #e3b93c;
+}
+html.theme-office .drop-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: rgb(var(--c-ink));
+}
+html.theme-office .drop-hint {
+  color: rgb(var(--c-ink-muted));
+}
+
+/* מתגי ההכללה: תיבת סימון מרובעת */
+html.theme-office .toggle-box {
+  border-radius: 6px;
+}
+
+/* פס ההתקדמות */
+html.theme-office .progress-track {
+  background: #f1e7c8;
+}
+html.theme-office .progress-fill {
+  background: #e3b93c;
 }
