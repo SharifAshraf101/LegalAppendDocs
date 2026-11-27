@@ -57,6 +57,7 @@ export const he = {
   'drop.uploading': 'מעלה קבצים…',
   'drop.release': 'שחרר כדי לצרף',
   'btn.add': '+ הוספה',
+  'btn.addFromCase': 'הוספה מתיקי לקוח',
 
   /* ── טבלאות ── */
   'table.documents': 'מסמכים',
@@ -354,6 +355,7 @@ export const ar: Messages = {
   'drop.uploading': 'جارٍ الرفع…',
   'drop.release': 'أفلت للإرفاق',
   'btn.add': '+ إضافة',
+  'btn.addFromCase': 'إضافة من ملفات الموكّل',
 
   'table.documents': 'المستندات',
   'table.type': 'النوع',
@@ -635,6 +637,7 @@ export const en: Messages = {
   'drop.uploading': 'Uploading…',
   'drop.release': 'Drop to attach',
   'btn.add': '+ Add',
+  'btn.addFromCase': 'Add from client files',
 
   'table.documents': 'Documents',
   'table.type': 'Type',

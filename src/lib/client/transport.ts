@@ -14,6 +14,20 @@ export function apiFetch(url: string, init?: RequestInit): Promise<Response> {
   return WEB ? dispatch(url, init) : fetch(url, init);
 }
 
+/**
+ * המערכת שבתוכה גרסת הדפדפן מוצגת (מערכת ניהול המשרד), אם יש כזו.
+ * ההודעות עוברות רק בין דפים מאותו מקור.
+ */
+export function hostWindow(): Window | null {
+  if (!WEB || typeof window === 'undefined') return null;
+  return window.parent !== window ? window.parent : null;
+}
+
+/** מבקש מהמערכת המארחת לבחור מסמך מתיק לקוח, עבור אחת משתי הרשימות */
+export function requestFromCase(target: 'main' | 'annex'): void {
+  hostWindow()?.postMessage({ type: 'annexes:pick-from-case', target }, window.location.origin);
+}
+
 function fileNameFrom(disposition: string): string | null {
   const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i);
   if (encoded) {

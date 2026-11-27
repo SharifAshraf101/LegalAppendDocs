@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type UploadOutcome, type ValidationReport } from '@/lib/client/api';
-import { apiFetch, openApiUrl } from '@/lib/client/transport';
+import { apiFetch, hostWindow, openApiUrl, requestFromCase } from '@/lib/client/transport';
 import { useI18n } from '@/lib/i18n';
 import { MAX_ANNEXES } from '@/lib/limits';
 import type { AnnexView, PackageLayout, PackageState, PleadingPackage } from '@/lib/types';
@@ -255,6 +255,30 @@ export function Workspace() {
     }
   };
 
+  /* ── מסמכים שנבחרו מתיק לקוח במערכת המארחת ── */
+
+  // הכפתור "הוספה מתיקי לקוח" מוצג רק כשהמערכת מוצגת בתוך מערכת ניהול המשרד
+  const [hosted, setHosted] = useState(false);
+  useEffect(() => setHosted(hostWindow() !== null), []);
+
+  const uploaders = useRef({ main: uploadMain, annex: uploadAnnexes });
+  uploaders.current = { main: uploadMain, annex: uploadAnnexes };
+
+  useEffect(() => {
+    const host = hostWindow();
+    if (!host) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== host) return;
+      const data = event.data as { type?: string; target?: string; files?: unknown } | null;
+      if (data?.type !== 'annexes:add-files' || !Array.isArray(data.files)) return;
+      const files = data.files.filter((f): f is File => f instanceof File);
+      if (files.length === 0) return;
+      void uploaders.current[data.target === 'main' ? 'main' : 'annex'](files);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
   const generate = async () => {
     if (!packageId) return;
     setGenerating(true);
@@ -415,6 +439,16 @@ export function Workspace() {
           <div className="mb-2.5 flex items-center gap-2">
             <h2 className="section-title text-[15px] font-semibold">{t('section.main')}</h2>
             <AddFilesButton onFiles={uploadMain} disabled={uploadingMain} />
+            {hosted && (
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={uploadingMain}
+                onClick={() => requestFromCase('main')}
+              >
+                {t('btn.addFromCase')}
+              </button>
+            )}
           </div>
 
           <MainDocumentsPanel
@@ -434,6 +468,16 @@ export function Workspace() {
               onFiles={uploadAnnexes}
               disabled={uploadingAnnex || state.annexes.length >= MAX_ANNEXES}
             />
+            {hosted && (
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={uploadingAnnex || state.annexes.length >= MAX_ANNEXES}
+                onClick={() => requestFromCase('annex')}
+              >
+                {t('btn.addFromCase')}
+              </button>
+            )}
             <span
               dir="ltr"
               className={`text-[12px] tabular-nums ${
