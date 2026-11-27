@@ -70,6 +70,19 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     window.localStorage.setItem(STORAGE_KEY, next);
   }, []);
 
+  // מוצג בתוך מערכת אחרת: החלפת שפה שם מחליפה אותה גם כאן
+  useEffect(() => {
+    if (window.parent === window) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== window.parent) return;
+      const data = event.data as { type?: string; lang?: string } | null;
+      if (data?.type !== 'annexes:set-lang') return;
+      if ((LOCALES as readonly string[]).includes(data.lang ?? '')) setLocale(data.lang as Locale);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [setLocale]);
+
   const api = useMemo<I18nApi>(() => {
     const catalogue = CATALOGUES[locale];
     const t = (key: MessageKey, vars?: Vars) =>

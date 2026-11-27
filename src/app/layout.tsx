@@ -22,14 +22,12 @@ const applyStoredLocale = `
 (function () {
   try {
     var l = localStorage.getItem('annexes.locale');
-    // נפתח מתוך מערכת אחרת שכבר בחרה שפה (?lang=ar): היא ברירת המחדל
-    // כל עוד המשתמש לא בחר שפה כאן בעצמו
-    if (!l) {
-      var q = new URLSearchParams(location.search).get('lang');
-      if (q === 'he' || q === 'ar' || q === 'en') {
-        l = q;
-        localStorage.setItem('annexes.locale', q);
-      }
+    // מוצג בתוך מערכת אחרת (?lang=ar): שפת המערכת המארחת קובעת, גם אם
+    // נשמרה כאן בעבר שפה אחרת. בחלון עצמאי היא רק ברירת המחדל.
+    var q = new URLSearchParams(location.search).get('lang');
+    if ((q === 'he' || q === 'ar' || q === 'en') && (!l || window.parent !== window)) {
+      l = q;
+      localStorage.setItem('annexes.locale', q);
     }
     if (l === 'he' || l === 'ar' || l === 'en') {
       document.documentElement.lang = l;

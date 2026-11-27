@@ -28,6 +28,48 @@ export function requestFromCase(target: 'main' | 'annex'): void {
   hostWindow()?.postMessage({ type: 'annexes:pick-from-case', target }, window.location.origin);
 }
 
+export type HostConversion =
+  | { ok: true; pdf: Uint8Array }
+  | { ok: false; reason: 'no-host' | 'unavailable' | 'too_large' | 'failed' };
+
+/**
+ * מבקש מהמערכת המארחת להמיר מסמך Office ל-PDF. בדפדפן אין Office, ולכן
+ * ההמרה נעשית בשרת של המערכת המארחת; לא כל משרד מחובר לשירות ההמרה.
+ */
+export function convertViaHost(bytes: Uint8Array, fileName: string): Promise<HostConversion> {
+  const host = hostWindow();
+  if (!host) return Promise.resolve({ ok: false, reason: 'no-host' });
+
+  return new Promise((resolve) => {
+    const id = crypto.randomUUID();
+    const finish = (result: HostConversion) => {
+      window.removeEventListener('message', onMessage);
+      window.clearTimeout(timer);
+      resolve(result);
+    };
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin || event.source !== host) return;
+      const data = event.data as { type?: string; id?: string; ok?: boolean; pdf?: unknown; reason?: string } | null;
+      if (data?.type !== 'annexes:convert-result' || data.id !== id) return;
+      if (data.ok && data.pdf instanceof Blob) {
+        void data.pdf
+          .arrayBuffer()
+          .then((buffer) => finish({ ok: true, pdf: new Uint8Array(buffer) }))
+          .catch(() => finish({ ok: false, reason: 'failed' }));
+        return;
+      }
+      const reason = data.reason === 'unavailable' || data.reason === 'too_large' ? data.reason : 'failed';
+      finish({ ok: false, reason });
+    };
+    const timer = window.setTimeout(() => finish({ ok: false, reason: 'failed' }), 150_000);
+    window.addEventListener('message', onMessage);
+    host.postMessage(
+      { type: 'annexes:convert', id, file: new File([bytes as BlobPart], fileName) },
+      window.location.origin
+    );
+  });
+}
+
 function fileNameFrom(disposition: string): string | null {
   const encoded = disposition.match(/filename\*=UTF-8''([^;]+)/i);
   if (encoded) {

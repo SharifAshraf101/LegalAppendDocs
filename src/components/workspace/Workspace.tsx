@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type UploadOutcome, type ValidationReport } from '@/lib/client/api';
 import { apiFetch, hostWindow, openApiUrl, requestFromCase } from '@/lib/client/transport';
 import { useI18n } from '@/lib/i18n';
+import { CATALOGUES } from '@/lib/i18n/messages';
 import { MAX_ANNEXES } from '@/lib/limits';
 import type { AnnexView, PackageLayout, PackageState, PleadingPackage } from '@/lib/types';
 import { useToast } from '../Toasts';
@@ -38,7 +39,7 @@ type Dialog =
 
 export function Workspace() {
   const toast = useToast();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
 
   const [packageId, setPackageId] = useState<string | null>(null);
   const [state, setState] = useState<PackageState | null>(null);
@@ -279,6 +280,16 @@ export function Workspace() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
+  // בתוך מערכת מארחת, שפתה קובעת גם את שפת המסמך המופק — כל עוד ההליך
+  // ריק. הליך שכבר נוספו לו מסמכים שומר על השפה שנבחרה לו.
+  const emptyCase = state ? state.documents.length === 0 && state.annexes.length === 0 : false;
+  const docLanguage = state?.package.language;
+  useEffect(() => {
+    if (!hosted || !emptyCase || !docLanguage || docLanguage === locale) return;
+    void patchPackage({ language: locale });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hosted, emptyCase, docLanguage, locale]);
+
   const generate = async () => {
     if (!packageId) return;
     setGenerating(true);
@@ -410,7 +421,11 @@ export function Workspace() {
   }
 
   const pkg = state.package;
-  const subtitle = [pkg.title, pkg.case_number, pkg.court_name].filter(Boolean).join(' · ');
+  // שם ברירת המחדל של הליך נשמר בשפה שבה נוצר; מוצג בשפת הממשק הנוכחית
+  const isDefaultTitle = Object.values(CATALOGUES).some((c) => c['rail.new'] === pkg.title);
+  const subtitle = [isDefaultTitle ? t('rail.new') : pkg.title, pkg.case_number, pkg.court_name]
+    .filter(Boolean)
+    .join(' · ');
   const canGenerate = state.documents.length > 0 || state.annexes.length > 0;
 
   return (

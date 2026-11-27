@@ -40,10 +40,13 @@ export function kindOf(fileName: string): SourceKind {
 }
 
 /**
- * בגרסת הדפדפן אין תוכנות המרה (Office, הדפסה ל-PDF), ולכן חלון בחירת
- * הקבצים מציע רק את מה שניתן לקלוט שם: PDF ותמונות שהדפדפן מפענח.
+ * בגרסת הדפדפן אין תוכנות המרה מקומיות, ולכן חלון בחירת הקבצים מציע רק
+ * את מה שניתן לקלוט שם: PDF, תמונות שהדפדפן מפענח, ומסמכי Office שהמערכת
+ * המארחת יודעת להמיר.
  */
-const WEB_EXTENSIONS = [...KINDS.pdf, ...KINDS.image, 'gif', 'bmp', 'webp', 'ico'];
+// מסמכי Word ו-PowerPoint מומרים בשרת של המערכת המארחת (ראו web/convert.ts)
+const WEB_OFFICE = ['doc', 'docx', 'docm', 'rtf', 'odt', 'ppt', 'pptx', 'pptm', 'pps', 'ppsx', 'odp'];
+const WEB_EXTENSIONS = [...KINDS.pdf, ...WEB_OFFICE, ...KINDS.image, 'gif', 'bmp', 'webp', 'ico'];
 
 /** ערך ל-accept של שדה בחירת קבצים */
 export const ACCEPT = (
