@@ -4,6 +4,7 @@ import { formatBytes } from '@/lib/labels';
 import type { AnnexView, PackageLayout } from '@/lib/types';
 import { useDragReorder } from '@/lib/client/useDragReorder';
 import { useI18n } from '@/lib/i18n';
+import { MAX_ANNEXES } from '@/lib/limits';
 import { Grip, Pencil, Trash } from '../icons';
 import { DropZone } from './DropZone';
 
@@ -91,7 +92,7 @@ export function AnnexesPanel({
         onFiles={onUpload}
         busy={busy}
         empty={annexes.length === 0}
-        hint={t('drop.hintAnnex')}
+        hint={t('drop.hintAnnex', { max: MAX_ANNEXES })}
       >
         {annexes.length > 0 && (
           <ul className="divide-y divide-line/70">

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useRef, useState } from 'react';
+import { ACCEPT } from '@/lib/filetypes';
 import { useI18n } from '@/lib/i18n';
 import { Spinner } from '../icons';
 
@@ -17,7 +18,6 @@ interface DropZoneProps {
   children?: React.ReactNode;
 }
 
-const ACCEPT = '.pdf,.jpg,.jpeg,.png,.doc,.docx';
 
 export function DropZone({ onFiles, busy, empty, hint, children }: DropZoneProps) {
   const [over, setOver] = useState(false);

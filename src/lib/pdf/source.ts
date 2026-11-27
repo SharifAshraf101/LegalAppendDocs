@@ -1,40 +1,36 @@
 import { PDFDocument } from 'pdf-lib';
+import { kindOf } from '../filetypes';
+import { documentToPdf, rasterToPngs } from './convert';
 import { A4 } from './geometry';
 
 /**
  * קליטת קבצי מקור והפיכתם ל-PDF תקין שאפשר לצרף לכרך.
  */
 
-export type SourceKind = 'pdf' | 'image' | 'word' | 'unsupported';
+export { kindOf, type SourceKind } from '../filetypes';
 
-export function kindOf(fileName: string): SourceKind {
-  const ext = fileName.toLowerCase().split('.').pop() ?? '';
-  if (ext === 'pdf') return 'pdf';
-  if (['jpg', 'jpeg', 'png'].includes(ext)) return 'image';
-  if (['doc', 'docx', 'rtf'].includes(ext)) return 'word';
-  return 'unsupported';
-}
-
-/** עוטף תמונה בעמוד A4 תוך שמירת יחס הצדדים */
-async function imageToPdf(bytes: Uint8Array, fileName: string): Promise<Uint8Array> {
+/** עוטף תמונות בעמודי A4 — עמוד לכל תמונה — תוך שמירת יחס הצדדים */
+async function imagesToPdf(images: Uint8Array[], format: 'png' | 'jpg'): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
-  const isPng = /\.png$/i.test(fileName);
-  const image = isPng ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
 
-  const margin = 28;
-  const maxW = A4.width - margin * 2;
-  const maxH = A4.height - margin * 2;
-  const scale = Math.min(maxW / image.width, maxH / image.height, 1);
-  const w = image.width * scale;
-  const h = image.height * scale;
+  for (const bytes of images) {
+    const image = format === 'png' ? await pdf.embedPng(bytes) : await pdf.embedJpg(bytes);
 
-  const page = pdf.addPage([A4.width, A4.height]);
-  page.drawImage(image, {
-    x: (A4.width - w) / 2,
-    y: (A4.height - h) / 2,
-    width: w,
-    height: h,
-  });
+    const margin = 28;
+    const maxW = A4.width - margin * 2;
+    const maxH = A4.height - margin * 2;
+    const scale = Math.min(maxW / image.width, maxH / image.height, 1);
+    const w = image.width * scale;
+    const h = image.height * scale;
+
+    const page = pdf.addPage([A4.width, A4.height]);
+    page.drawImage(image, {
+      x: (A4.width - w) / 2,
+      y: (A4.height - h) / 2,
+      width: w,
+      height: h,
+    });
+  }
   return pdf.save();
 }
 
@@ -46,9 +42,9 @@ export interface NormalizeResult {
 }
 
 /**
- * ממיר קובץ שהועלה לייצוג PDF. תמונות נעטפות בעמוד A4, קובצי PDF
- * נבדקים ונספרים, וקובצי Word נדחים בהודעה מפורשת — המרה אוטומטית
- * שמורה לשלב הבא של הפיתוח.
+ * ממיר קובץ שהועלה לייצוג PDF. תמונות נעטפות בעמודי A4, מסמכי Office,
+ * טקסט ו-HTML מומרים בעזרת התוכנות המותקנות במחשב (ראו convert.ts),
+ * וקובצי PDF נבדקים ונספרים.
  */
 export async function normalize(
   bytes: Uint8Array,
@@ -56,19 +52,26 @@ export async function normalize(
 ): Promise<NormalizeResult> {
   const kind = kindOf(fileName);
 
-  if (kind === 'image') {
-    const pdfBytes = await imageToPdf(bytes, fileName);
-    return { bytes: pdfBytes, page_count: 1 };
-  }
-
-  if (kind === 'word') {
+  if (kind === 'unsupported') {
     throw new Error(
-      'קובצי Word אינם נתמכים בגרסה זו. יש לשמור את המסמך כ-PDF ולהעלות מחדש.'
+      'סוג הקובץ אינו נתמך. ניתן להעלות PDF, מסמכי Word, Excel ו-PowerPoint, תמונות, קובצי טקסט ו-HTML.'
     );
   }
 
+  if (kind === 'image') {
+    const format = /\.png$/i.test(fileName) ? 'png' : 'jpg';
+    const pdfBytes = await imagesToPdf([bytes], format);
+    return { bytes: pdfBytes, page_count: 1 };
+  }
+
+  if (kind === 'raster') {
+    const frames = await rasterToPngs(bytes, fileName);
+    return { bytes: await imagesToPdf(frames, 'png'), page_count: frames.length };
+  }
+
   if (kind !== 'pdf') {
-    throw new Error('סוג הקובץ אינו נתמך. ניתן להעלות PDF, JPG או PNG.');
+    // התוצר עובר את אותן בדיקות של PDF שהועלה ישירות
+    bytes = await documentToPdf(kind, bytes, fileName);
   }
 
   let pdf: PDFDocument;

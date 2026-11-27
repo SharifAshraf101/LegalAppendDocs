@@ -23,8 +23,8 @@ export async function storeFile(scope: string, file: File): Promise<StoredUpload
   const original = new Uint8Array(await file.arrayBuffer());
   const result = await normalize(original, file.name);
 
-  // תמונות נשמרות כ-PDF, ולכן גם הסיומת משתנה
-  const storedName = result.bytes === original ? file.name : file.name.replace(/\.[^.]+$/, '.pdf');
+  // כל מה שאינו PDF נשמר לאחר המרה, ולכן גם הסיומת משתנה
+  const storedName = result.bytes === original ? file.name : file.name.replace(/(\.[^.]+)?$/, '.pdf');
   const key = await storage.save(scope, storedName, result.bytes);
 
   return {

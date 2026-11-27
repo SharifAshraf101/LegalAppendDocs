@@ -45,8 +45,14 @@ export const he = {
 
   /* ── קליטת קבצים ── */
   'drop.title': 'בחר מסמכים או גרור לכאן',
-  'drop.hint': 'ניתן לצרף את כל סוגי הקבצים',
-  'drop.hintAnnex': 'כל קובץ שייגרר ייהפך לנספח נפרד',
+  'drop.hint': 'PDF, Word, Excel, PowerPoint, תמונות, טקסט ו-HTML',
+  'drop.hintAnnex': 'כל קובץ שייגרר ייהפך לנספח נפרד · עד {max} מסמכים',
+  'annex.limitReached': 'ניתן לצרף עד {max} מסמכים נלווים. מחק מסמך כדי להוסיף אחר.',
+  'annex.limitPartial': 'נוספו {added} מסמכים בלבד; {skipped} לא צורפו בשל המגבלה של {max} מסמכים.',
+  'reset.title': 'המסמך שנוצר יימחק',
+  'reset.body': 'פתיחת מסמך חדש תאפס את המערכת ותמחק את כל המסמכים והנספחים שהועלו, וגם את המסמך שנוצר. אם עדיין לא שמרת את המסמך במחשב — הורד אותו לפני שתמשיך. הפעולה אינה הפיכה.',
+  'reset.confirm': 'מחק והתחל מסמך חדש',
+  'toast.reset': 'המערכת אופסה והמסמכים נמחקו',
   'drop.uploading': 'מעלה קבצים…',
   'drop.release': 'שחרר כדי לצרף',
   'btn.add': '+ הוספה',
@@ -270,7 +276,7 @@ export const he = {
   'help.numNote':
     'כך אפשר לכלול עמוד אישור הגשה בתחילת הכרך ולהתחיל את המספור המודפס רק אחריו.',
   'help.missing': 'מה עדיין לא נכלל',
-  'help.missing1': 'המרה אוטומטית מקובצי Word — יש לשמור כ-PDF לפני ההעלאה.',
+  'help.missing1': 'המרת קובצי Word, Excel ו-PowerPoint במחשב שאין בו Microsoft Office או LibreOffice — שם יש לשמור כ-PDF לפני ההעלאה.',
   'help.missing2': 'זיהוי אוטומטי של נספחים מתוך גוף כתב הטענות.',
 
   /* ── ממצאי בדיקה ── */
@@ -335,8 +341,14 @@ export const ar: Messages = {
   'toggle.stampHint': 'طبع ملصق الملحق',
 
   'drop.title': 'اختر مستندات أو اسحبها إلى هنا',
-  'drop.hint': 'يمكن إرفاق جميع أنواع الملفات',
-  'drop.hintAnnex': 'كل ملف يُسحب يصبح ملحقًا منفصلًا',
+  'drop.hint': 'PDF، Word، Excel، PowerPoint، صور، نص وHTML',
+  'drop.hintAnnex': 'كل ملف يُسحب يصبح ملحقًا منفصلًا · حتى {max} مستندات',
+  'annex.limitReached': 'يمكن إرفاق {max} مستندات كحد أقصى. احذف مستندًا لإضافة آخر.',
+  'annex.limitPartial': 'أُضيف {added} فقط؛ لم يُرفق {skipped} بسبب الحد الأقصى ({max} مستندات).',
+  'reset.title': 'سيُحذف المستند الذي تم إنشاؤه',
+  'reset.body': 'فتح مستند جديد سيعيد ضبط النظام ويحذف جميع المستندات والملاحق المرفوعة، وكذلك المستند الذي تم إنشاؤه. إن لم تحفظ المستند على حاسوبك بعد — نزّله قبل المتابعة. لا يمكن التراجع عن هذا الإجراء.',
+  'reset.confirm': 'احذف وابدأ مستندًا جديدًا',
+  'toast.reset': 'تمت إعادة ضبط النظام وحذف المستندات',
   'drop.uploading': 'جارٍ الرفع…',
   'drop.release': 'أفلت للإرفاق',
   'btn.add': '+ إضافة',
@@ -549,7 +561,7 @@ export const ar: Messages = {
   'help.numNote':
     'هكذا يمكن إدراج صفحة تأكيد التقديم في بداية المجلد وبدء الترقيم المطبوع بعدها.',
   'help.missing': 'ما لم يُدرج بعد',
-  'help.missing1': 'التحويل التلقائي من ملفات Word — يجب الحفظ بصيغة PDF قبل الرفع.',
+  'help.missing1': 'تحويل ملفات Word وExcel وPowerPoint على حاسوب لا يحتوي Microsoft Office أو LibreOffice — هناك يجب الحفظ بصيغة PDF قبل الرفع.',
   'help.missing2': 'الكشف التلقائي عن الملاحق من داخل نص اللائحة.',
 
   'issue.no_main_document': 'لم يُرفع أي مستند رئيسي. يجب رفع اللائحة على الأقل.',
@@ -609,8 +621,14 @@ export const en: Messages = {
   'toggle.stampHint': 'Stamp the annex label',
 
   'drop.title': 'Choose documents or drag them here',
-  'drop.hint': 'Any file type can be attached',
-  'drop.hintAnnex': 'Each dragged file becomes a separate annex',
+  'drop.hint': 'PDF, Word, Excel, PowerPoint, images, text and HTML',
+  'drop.hintAnnex': 'Each dragged file becomes a separate annex · up to {max} documents',
+  'annex.limitReached': 'You can attach up to {max} supporting documents. Delete one to add another.',
+  'annex.limitPartial': 'Only {added} added; {skipped} skipped because of the {max}-document limit.',
+  'reset.title': 'The created document will be deleted',
+  'reset.body': 'Starting a new document resets the system and deletes every uploaded document and annex, as well as the document you created. If you have not saved it to your computer yet, download it before continuing. This cannot be undone.',
+  'reset.confirm': 'Delete and start new',
+  'toast.reset': 'System reset; documents deleted',
   'drop.uploading': 'Uploading…',
   'drop.release': 'Drop to attach',
   'btn.add': '+ Add',
@@ -823,7 +841,7 @@ export const en: Messages = {
   'help.numNote':
     'This is how a filing receipt can sit at the front of the volume while the printed numbering starts after it.',
   'help.missing': 'Not included yet',
-  'help.missing1': 'Automatic conversion from Word files — save as PDF before uploading.',
+  'help.missing1': 'Converting Word, Excel and PowerPoint files on a computer without Microsoft Office or LibreOffice — there, save as PDF before uploading.',
   'help.missing2': 'Automatic detection of annexes from the body of the pleading.',
 
   'issue.no_main_document': 'No main document was uploaded. At least the pleading is required.',

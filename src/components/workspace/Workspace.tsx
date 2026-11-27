@@ -2,9 +2,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, type UploadOutcome, type ValidationReport } from '@/lib/client/api';
 import { useI18n } from '@/lib/i18n';
+import { MAX_ANNEXES } from '@/lib/limits';
 import type { AnnexView, PackageLayout, PackageState, PleadingPackage } from '@/lib/types';
 import { useToast } from '../Toasts';
 import { Gear, Spinner } from '../icons';
+import { Modal } from '../Modal';
 import { AnnexDialog } from '../dialogs/AnnexDialog';
 import { HelpDialog } from '../dialogs/HelpDialog';
 import { LanguageDialog } from '../dialogs/LanguageDialog';
@@ -20,6 +22,8 @@ import { TitleBar } from './TitleBar';
 import { Toggle } from './Toggle';
 
 const STORAGE_KEY = 'annexes.activePackage';
+/** חבילה שסגירת החלון אושרה עבורה, וממתינה למחיקה בפתיחה הבאה */
+const RESET_KEY = 'annexes.pendingReset';
 
 type Dialog =
   | { kind: 'none' }
@@ -27,6 +31,7 @@ type Dialog =
   | { kind: 'annex'; annex: AnnexView }
   | { kind: 'packages' }
   | { kind: 'preflight' }
+  | { kind: 'reset' }
   | { kind: 'language' }
   | { kind: 'help' };
 
@@ -45,6 +50,7 @@ export function Workspace() {
   const [generating, setGenerating] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
 
   const [progress, setProgress] = useState(0);
   const [note, setNote] = useState<string | null>(null);
@@ -60,6 +66,13 @@ export function Workspace() {
 
     (async () => {
       try {
+        // סגירה קודמת שאושרה אך בקשת המחיקה שלה לא הספיקה להגיע לשרת
+        const pending = window.localStorage.getItem(RESET_KEY);
+        if (pending) {
+          await api.deletePackage(pending).catch(() => {});
+          window.localStorage.removeItem(RESET_KEY);
+        }
+
         const list = await api.listPackages();
         if (cancelled) return;
         const stored = window.localStorage.getItem(STORAGE_KEY);
@@ -85,6 +98,33 @@ export function Workspace() {
   useEffect(() => {
     if (packageId) window.localStorage.setItem(STORAGE_KEY, packageId);
   }, [packageId]);
+
+  /* ── סגירה אחרי הפקה: אזהרה, ואם אושרה — מחיקת המסמכים ── */
+
+  const generated = Boolean(state?.package.final_pdf_url);
+
+  useEffect(() => {
+    if (!packageId || !generated) return;
+
+    // הדפדפן מציג כאן נוסח אזהרה משלו; לא ניתן להחליף אותו בטקסט אחר
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    // מגיעים לכאן רק אם המשתמש אישר את הסגירה
+    const wipe = () => {
+      window.localStorage.setItem(RESET_KEY, packageId);
+      void fetch(`/api/packages/${packageId}`, { method: 'DELETE', keepalive: true }).catch(() => {});
+    };
+
+    window.addEventListener('beforeunload', warn);
+    window.addEventListener('pagehide', wipe);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      window.removeEventListener('pagehide', wipe);
+    };
+  }, [packageId, generated]);
 
   /* ── רענון מצב וחישוב פריסה ── */
 
@@ -184,6 +224,24 @@ export function Workspace() {
 
   const uploadAnnexes = async (files: File[]) => {
     if (!packageId) return;
+
+    // עד MAX_ANNEXES מסמכים נלווים; עודפים נחתכים עם הודעה אחת
+    const remaining = MAX_ANNEXES - (state?.annexes.length ?? 0);
+    if (remaining <= 0) {
+      toast.error(t('annex.limitReached', { max: MAX_ANNEXES }));
+      return;
+    }
+    if (files.length > remaining) {
+      toast.info(
+        t('annex.limitPartial', {
+          added: remaining,
+          skipped: files.length - remaining,
+          max: MAX_ANNEXES,
+        })
+      );
+      files = files.slice(0, remaining);
+    }
+
     setUploadingAnnex(true);
     try {
       const outcome = await api.uploadAnnexes(packageId, files);
@@ -281,12 +339,34 @@ export function Workspace() {
   };
 
   const createPackage = async () => {
+    // אחרי הפקה, מסמך חדש מוחק את הנוכחי — ולכן נדרש אישור
+    if (state?.package.final_pdf_url) {
+      setDialog({ kind: 'reset' });
+      return;
+    }
     try {
       const created = await api.createPackage(t('rail.new'));
       openPackage(created.id);
       toast.success(t('toast.packageCreated'));
     } catch (err: any) {
       toast.error(err.message);
+    }
+  };
+
+  const resetAndCreate = async () => {
+    if (!packageId) return;
+    setResetting(true);
+    try {
+      await api.deletePackage(packageId);
+      const created = await api.createPackage(t('rail.new'));
+      openPackage(created.id);
+      toast.success(t('toast.reset'));
+    } catch (err: any) {
+      toast.error(err.message);
+      setDialog({ kind: 'none' });
+      await refresh();
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -349,7 +429,19 @@ export function Workspace() {
           {/* ── מסמכים נלווים ── */}
           <div className="mb-2.5 mt-5 flex items-center gap-2">
             <h2 className="text-[15px] font-semibold">{t('section.annex')}</h2>
-            <AddFilesButton onFiles={uploadAnnexes} disabled={uploadingAnnex} />
+            <AddFilesButton
+              onFiles={uploadAnnexes}
+              disabled={uploadingAnnex || state.annexes.length >= MAX_ANNEXES}
+            />
+            <span
+              dir="ltr"
+              className={`text-[12px] tabular-nums ${
+                state.annexes.length >= MAX_ANNEXES ? 'font-semibold text-rose-600' : 'text-ink-muted'
+              }`}
+              title={t('annex.limitReached', { max: MAX_ANNEXES })}
+            >
+              {state.annexes.length}/{MAX_ANNEXES}
+            </span>
 
             <div className="flex-1" />
 
@@ -460,6 +552,34 @@ export function Workspace() {
           onClose={() => setDialog({ kind: 'none' })}
           onConfirm={generate}
         />
+      )}
+
+      {dialog.kind === 'reset' && (
+        <Modal
+          title={t('reset.title')}
+          width="max-w-md"
+          onClose={() => !resetting && setDialog({ kind: 'none' })}
+          footer={
+            <>
+              <button
+                className="btn-outline"
+                disabled={resetting}
+                onClick={() => setDialog({ kind: 'none' })}
+              >
+                {t('common.cancel')}
+              </button>
+              <button
+                className="btn-primary bg-rose-600 hover:bg-rose-700"
+                disabled={resetting}
+                onClick={() => void resetAndCreate()}
+              >
+                {t('reset.confirm')}
+              </button>
+            </>
+          }
+        >
+          <p className="text-[14px] leading-relaxed text-ink">{t('reset.body')}</p>
+        </Modal>
       )}
 
       {dialog.kind === 'language' && (

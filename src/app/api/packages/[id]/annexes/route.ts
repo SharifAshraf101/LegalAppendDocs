@@ -1,5 +1,6 @@
 import { mutate, newId, read } from '@/lib/db';
 import { withDefaults } from '@/lib/defaults';
+import { MAX_ANNEXES } from '@/lib/limits';
 import { nextOrder, resolveLabel } from '@/lib/repo';
 import { filesFrom, storeAll, type StoredUpload } from '@/lib/upload';
 import { handler, fail, ok, readJson } from '@/lib/api';
@@ -66,6 +67,11 @@ export const POST = handler(async (req: Request, { params }: Params) => {
 
   const contentType = req.headers.get('content-type') ?? '';
 
+  const count = await read((db) => db.annexes.filter((a) => a.package_id === params.id).length);
+  const remaining = MAX_ANNEXES - count;
+  const limitMessage = `ניתן לצרף עד ${MAX_ANNEXES} מסמכים נלווים`;
+  if (remaining <= 0) return fail(limitMessage);
+
   if (!contentType.includes('multipart/form-data')) {
     const body = await readJson<{ title?: string }>(req).catch(() => ({}) as { title?: string });
     const created = await mutate((db) => {
@@ -82,7 +88,13 @@ export const POST = handler(async (req: Request, { params }: Params) => {
   if (files.length === 0) return fail('לא נשלח אף קובץ');
 
   const single = String(form.get('mode') ?? 'per-file') === 'single';
-  const { stored, failed } = await storeAll(params.id, files);
+
+  // במצב קובץ-לנספח, קבצים מעבר למגבלה אינם נשמרים ומדווחים ככשל
+  const accepted = single ? files : files.slice(0, remaining);
+  const { stored, failed } = await storeAll(params.id, accepted);
+  for (const file of files.slice(accepted.length)) {
+    failed.push({ file_name: file.name, error: limitMessage });
+  }
 
   const created = await mutate((db) => {
     const siblings = db.annexes.filter((a) => a.package_id === params.id);
