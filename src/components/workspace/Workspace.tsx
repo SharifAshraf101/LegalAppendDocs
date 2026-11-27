@@ -422,7 +422,10 @@ export function Workspace() {
 
   const pkg = state.package;
   // שם ברירת המחדל של הליך נשמר בשפה שבה נוצר; מוצג בשפת הממשק הנוכחית
-  const isDefaultTitle = Object.values(CATALOGUES).some((c) => c['rail.new'] === pkg.title);
+  const isDefaultTitle =
+    Object.values(CATALOGUES).some((c) => c['rail.new'] === pkg.title) ||
+    // שמות ברירת המחדל הקודמים, של הליכים שנוצרו לפני שינוי הנוסח
+    ['הליך חדש', 'دعوى جديدة', 'New case'].includes(pkg.title);
   const subtitle = [isDefaultTitle ? t('rail.new') : pkg.title, pkg.case_number, pkg.court_name]
     .filter(Boolean)
     .join(' · ');

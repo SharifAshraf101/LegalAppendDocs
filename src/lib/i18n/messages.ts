@@ -25,8 +25,8 @@ export const he = {
   'title.closeBlocked': 'סגירת החלון אפשרית רק בהרצה כאפליקציה.',
 
   /* ── סרגל הפעולות ── */
-  'rail.new': 'הליך חדש',
-  'rail.open': 'פתיחת הליך קיים',
+  'rail.new': 'מסמך חדש',
+  'rail.open': 'פתיחת מסמך שמור',
   'rail.save': 'שמירת טיוטה (השינויים נשמרים אוטומטית)',
   'rail.numbering': 'מספור עמודים',
   'rail.language': 'שפה וגופנים',
@@ -98,7 +98,7 @@ export const he = {
   /* ── הודעות ── */
   'toast.docRemoved': 'המסמך הוסר',
   'toast.annexDeleted': 'הנספח נמחק',
-  'toast.packageCreated': 'נוצר הליך חדש',
+  'toast.packageCreated': 'נוצר מסמך חדש',
   'toast.draftSaved': 'הטיוטה מעודכנת. כל שינוי נשמר אוטומטית.',
   'toast.generated': 'הכרך הופק — {n} עמודים.',
   'toast.previewFailed': 'יצירת התצוגה המקדימה נכשלה',
@@ -223,7 +223,7 @@ export const he = {
 
   /* ── רשימת הליכים ── */
   'packages.title': 'ההליכים שלי',
-  'packages.new': '+ הליך חדש',
+  'packages.new': '+ מסמך חדש',
   'packages.empty': 'עדיין אין הליכים שמורים.',
   'packages.noCase': 'ללא פרטי תיק',
   'packages.counts': '{docs} מסמכים · {annexes} נספחים',
@@ -313,7 +313,7 @@ export type MessageKey = keyof typeof he;
 export type Messages = Record<MessageKey, string>;
 
 export const ar: Messages = {
-  'app.name': 'الملاحق',
+  'app.name': 'الملحقات',
   'app.loading': 'جارٍ التحميل…',
   'common.cancel': 'إلغاء',
   'common.save': 'حفظ',
@@ -326,8 +326,8 @@ export const ar: Messages = {
   'title.fullscreenBlocked': 'منع المتصفح الانتقال إلى ملء الشاشة.',
   'title.closeBlocked': 'إغلاق النافذة ممكن فقط عند التشغيل كتطبيق.',
 
-  'rail.new': 'دعوى جديدة',
-  'rail.open': 'فتح دعوى محفوظة',
+  'rail.new': 'مستند جديد',
+  'rail.open': 'فتح مستند محفوظ',
   'rail.save': 'حفظ المسودة (تُحفظ التغييرات تلقائيًا)',
   'rail.numbering': 'ترقيم الصفحات',
   'rail.language': 'اللغة والخطوط',
@@ -349,7 +349,7 @@ export const ar: Messages = {
   'annex.limitReached': 'يمكن إرفاق {max} مستندات كحد أقصى. احذف مستندًا لإضافة آخر.',
   'annex.limitPartial': 'أُضيف {added} فقط؛ لم يُرفق {skipped} بسبب الحد الأقصى ({max} مستندات).',
   'reset.title': 'سيُحذف المستند الذي تم إنشاؤه',
-  'reset.body': 'فتح مستند جديد سيعيد ضبط النظام ويحذف جميع المستندات والملاحق المرفوعة، وكذلك المستند الذي تم إنشاؤه. إن لم تحفظ المستند على حاسوبك بعد — نزّله قبل المتابعة. لا يمكن التراجع عن هذا الإجراء.',
+  'reset.body': 'فتح مستند جديد سيعيد ضبط النظام ويحذف جميع المستندات والملحقات المرفوعة، وكذلك المستند الذي تم إنشاؤه. إن لم تحفظ المستند على حاسوبك بعد — نزّله قبل المتابعة. لا يمكن التراجع عن هذا الإجراء.',
   'reset.confirm': 'احذف وابدأ مستندًا جديدًا',
   'toast.reset': 'تمت إعادة ضبط النظام وحذف المستندات',
   'drop.uploading': 'جارٍ الرفع…',
@@ -363,7 +363,7 @@ export const ar: Messages = {
   'table.range': 'نطاق الصفحات',
   'table.size': 'الحجم',
   'table.marking': 'الرمز',
-  'table.annexes': 'الملاحق',
+  'table.annexes': 'الملحقات',
   'table.description': 'وصف المستند',
   'table.dragHint': 'اسحب لتغيير الترتيب',
   'table.openFile': 'فتح الملف',
@@ -371,7 +371,7 @@ export const ar: Messages = {
   'table.editAnnex': 'تحرير الملحق وملفاته',
   'table.deleteAnnex': 'حذف الملحق',
   'table.docSummary': '{n} مستندات · {p} صفحات',
-  'table.annexSummary': '{n} ملاحق · {p} صفحات',
+  'table.annexSummary': '{n} ملحقات · {p} صفحات',
   'table.docFooterHint': 'سحب الصف يغيّر ترتيب الصفحات في المجلد',
   'table.annexFooterHint': 'يتحدّث الرمز والترقيم تلقائيًا حسب ترتيب الصفوف',
   'table.annexNamePlaceholder': 'اسم الملحق',
@@ -392,7 +392,7 @@ export const ar: Messages = {
 
   'toast.docRemoved': 'تمت إزالة المستند',
   'toast.annexDeleted': 'تم حذف الملحق',
-  'toast.packageCreated': 'تم إنشاء دعوى جديدة',
+  'toast.packageCreated': 'تم إنشاء مستند جديد',
   'toast.draftSaved': 'المسودة محدّثة. كل تغيير يُحفظ تلقائيًا.',
   'toast.generated': 'تم إنشاء المجلد — {n} صفحة.',
   'toast.previewFailed': 'فشل إنشاء المعاينة',
@@ -460,7 +460,7 @@ export const ar: Messages = {
     'يُنشأ بعد المستندات الرئيسية، ويُحسب تكراريًا كي لا يخل فهرس متعدد الصفحات بالترقيم',
   'settings.struct.sepEnabled': 'إضافة صفحة فاصلة قبل كل ملحق',
   'settings.struct.sepEnabledHint': 'يمكن تعطيلها لملحق معيّن في نافذة تحرير الملحق',
-  'settings.struct.stampEnabled': 'طبع ملصق على الملاحق',
+  'settings.struct.stampEnabled': 'طبع ملصق على الملحقات',
 
   'settings.stamp.template': 'نص الملصق',
   'settings.stamp.templateHint': '‏{label} يُستبدل برمز الملحق',
@@ -512,10 +512,10 @@ export const ar: Messages = {
   'lang.openFontSettings': 'إعدادات الخط…',
 
   'packages.title': 'دعاويّ',
-  'packages.new': '+ دعوى جديدة',
+  'packages.new': '+ مستند جديد',
   'packages.empty': 'لا توجد دعاوى محفوظة بعد.',
   'packages.noCase': 'بلا تفاصيل قضية',
-  'packages.counts': '{docs} مستندات · {annexes} ملاحق',
+  'packages.counts': '{docs} مستندات · {annexes} ملحقات',
   'packages.delete': 'حذف',
   'packages.confirmDelete': 'حذف الدعوى وكل ملفاتها؟ لا يمكن التراجع عن هذا الإجراء.',
   'status.draft': 'مسودة',
@@ -524,7 +524,7 @@ export const ar: Messages = {
   'status.failed': 'فشل',
 
   'preflight.title': 'فحص قبل الإنشاء',
-  'preflight.subtitle': '{pages} صفحة · {toc} صفحات فهرس · {annexes} ملاحق',
+  'preflight.subtitle': '{pages} صفحة · {toc} صفحات فهرس · {annexes} ملحقات',
   'preflight.checking': 'جارٍ فحص الملفات وحساب أرقام الصفحات…',
   'preflight.allPassed': 'اجتازت جميع الفحوص',
   'preflight.readyMsg': 'المجلد جاهز للإنشاء.',
@@ -545,16 +545,16 @@ export const ar: Messages = {
   'help.title': 'كيف يعمل',
   'help.flow': 'سير العمل',
   'help.flow1': 'رفع المستندات الرئيسية — اللائحة والإفادة والتوكيل وأي مستند إضافي.',
-  'help.flow2': 'إضافة الملاحق. كل ملف يُسحب إلى الجدول السفلي يصبح ملحقًا منفصلًا.',
+  'help.flow2': 'إضافة الملحقات. كل ملف يُسحب إلى الجدول السفلي يصبح ملحقًا منفصلًا.',
   'help.flow3': 'الترتيب بالسحب. الترتيب يحدد كل ما تبقّى.',
   'help.flow4': 'إنشاء المجلد.',
   'help.calc': 'كيف تُحسب أرقام الصفحات',
   'help.calcIntro':
     'لا يخمّن النظام حسب عدد الملفات. بل يقرأ عدد الصفحات الفعلي من كل ملف PDF، ثم:',
   'help.calcFormula':
-    'صفحة بداية الملحق =\n    صفحات الجزء الرئيسي\n  + صفحات الفهرس\n  + الصفحات الفاصلة السابقة له\n  + صفحات الملاحق السابقة\n  + 1',
+    'صفحة بداية الملحق =\n    صفحات الجزء الرئيسي\n  + صفحات الفهرس\n  + الصفحات الفاصلة السابقة له\n  + صفحات الملحقات السابقة\n  + 1',
   'help.calcNote':
-    'الفهرس نفسه قد يمتد على أكثر من صفحة، وكل صفحة إضافية منه تزيح كل الملاحق التي بعده. لذلك يعمل الحساب مرتين أو أكثر: مسودة، قياس الفهرس، إعادة حساب — حتى يستقر عدد الصفحات.',
+    'الفهرس نفسه قد يمتد على أكثر من صفحة، وكل صفحة إضافية منه تزيح كل الملحقات التي بعده. لذلك يعمل الحساب مرتين أو أكثر: مسودة، قياس الفهرس، إعادة حساب — حتى يستقر عدد الصفحات.',
   'help.structure': 'بنية المجلد',
   'help.structureExample':
     'لائحة وإفادة          الصفحات 1–10\nفهرس المحتويات        صفحة 11\nصفحة فاصلة لملحق 1    صفحة 12\nملحق 1                الصفحات 13–17\nصفحة فاصلة لملحق 2    صفحة 18\nملحق 2                من صفحة 19',
@@ -566,7 +566,7 @@ export const ar: Messages = {
     'هكذا يمكن إدراج صفحة تأكيد التقديم في بداية المجلد وبدء الترقيم المطبوع بعدها.',
   'help.missing': 'ما لم يُدرج بعد',
   'help.missing1': 'تحويل ملفات Word وExcel وPowerPoint على حاسوب لا يحتوي Microsoft Office أو LibreOffice — هناك يجب الحفظ بصيغة PDF قبل الرفع.',
-  'help.missing2': 'الكشف التلقائي عن الملاحق من داخل نص اللائحة.',
+  'help.missing2': 'الكشف التلقائي عن الملحقات من داخل نص اللائحة.',
 
   'issue.no_main_document': 'لم يُرفع أي مستند رئيسي. يجب رفع اللائحة على الأقل.',
   'issue.missing_file': 'الملف غير موجود في التخزين: {file}',
@@ -581,9 +581,9 @@ export const ar: Messages = {
   'issue.annex_without_label': 'لا يوجد رمز للملحق.',
   'issue.annex_without_title': 'لا اسم للملحق، وسيظهر في الفهرس كسطر فارغ.',
   'issue.annex_title_too_long': 'اسم الملحق أطول من {max} حرفًا وقد يُقتطع في العرض.',
-  'issue.duplicate_label': 'الرمز "{label}" يظهر في {n} ملاحق.',
+  'issue.duplicate_label': 'الرمز "{label}" يظهر في {n} ملحقات.',
   'issue.toc_mismatch': '{n} أسطر في الفهرس لا تطابق أرقام الصفحات المحسوبة.',
-  'issue.stamps_disabled': 'طبع الملصقات معطّل — ستُنتج الملاحق بلا رمز على الصفحة الأولى.',
+  'issue.stamps_disabled': 'طبع الملصقات معطّل — ستُنتج الملحقات بلا رمز على الصفحة الأولى.',
   'issue.numbering_disabled': 'ترقيم الصفحات معطّل — سيُنتج المجلد بلا أرقام مطبوعة.',
   'issue.pages_without_number': '{n} صفحات ستُدرج في المجلد بلا رقم مطبوع، حسب الإعدادات.',
   'issue.stamp_margin_small':
@@ -608,8 +608,8 @@ export const en: Messages = {
   'title.fullscreenBlocked': 'The browser blocked full-screen mode.',
   'title.closeBlocked': 'Closing the window only works when running as an app.',
 
-  'rail.new': 'New case',
-  'rail.open': 'Open an existing case',
+  'rail.new': 'New document',
+  'rail.open': 'Open a saved document',
   'rail.save': 'Save draft (changes are saved automatically)',
   'rail.numbering': 'Page numbering',
   'rail.language': 'Language and fonts',
@@ -674,7 +674,7 @@ export const en: Messages = {
 
   'toast.docRemoved': 'Document removed',
   'toast.annexDeleted': 'Annex deleted',
-  'toast.packageCreated': 'New case created',
+  'toast.packageCreated': 'New document created',
   'toast.draftSaved': 'Draft is up to date. Every change is saved automatically.',
   'toast.generated': 'Volume created — {n} pages.',
   'toast.previewFailed': 'Could not build the preview',
@@ -794,7 +794,7 @@ export const en: Messages = {
   'lang.openFontSettings': 'Font settings…',
 
   'packages.title': 'My cases',
-  'packages.new': '+ New case',
+  'packages.new': '+ New document',
   'packages.empty': 'No saved cases yet.',
   'packages.noCase': 'No case details',
   'packages.counts': '{docs} documents · {annexes} annexes',
